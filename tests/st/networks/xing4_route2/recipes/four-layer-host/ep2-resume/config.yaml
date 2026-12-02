@@ -1,0 +1,157 @@
+# Xing41 双 Engram 缩表功能实验，保留源层 1 和 11 的表。
+
+model:
+  _target_: hyper_parallel.models.xing41.modeling_xing41.build_model
+  config_path: model.json
+  layer_indices: [0, 1, 2, 11]
+  config:
+    cmhc_enable: false
+    engram_storage_backend: host
+    engram_assets_path: assets/engram-small.json
+    index_kpool: 0
+    index_kpool_always_select_tail: false
+    index_kpool_compress: false
+    mhc_init_gating_factor: 0.01
+    mhc_layernorm_epsilon: 1.0e-06
+    mtp_loss_factor: 0.1
+    chunk_loss_size: 512
+    moe_aux_loss_coeff: 0.0005
+    moe_router_enable_expert_bias: true
+    moe_router_bias_update_rate: 0.0001
+    attention_profiles:
+      kda:
+        backend: ascendc
+      dsa:
+        backend: cann
+        dsa_loss_coeff: 0.1
+    index_share_for_mtp_iteration: false
+model_init_dtype: float32
+model_integration:
+  mode: build
+
+training:
+  backend: hccl
+  train_iters: 30
+  lr_scheduler_iters: 7500  # 保持原学习率日程
+  global_batch_size: 8
+  micro_batch_size: 1
+  loss_aggregation: rank_average
+  seed: 1234
+
+accelerator:
+  ep_size: 2
+fsdp_config:
+  dp_shard_size: 8
+  edp_shard_size: 4
+  mix_precision:
+    param_dtype: bfloat16
+    reduce_dtype: float32
+    cast_forward_inputs: false
+    custom_params:
+      '*.attn_hc.*': {param_dtype: float32}
+      '*.ffn_hc.*': {param_dtype: float32}
+      '*.mlp.gate.weight': {param_dtype: float32}
+      mtp.layers.*.enorm.weight: {param_dtype: float32}
+      mtp.layers.*.hnorm.weight: {param_dtype: float32}
+      mtp.layers.*.post_norm.weight: {param_dtype: float32}
+      '*.self_attn.A_log': {param_dtype: float32}
+      '*.self_attn.dt_bias': {param_dtype: float32}
+
+dataset:
+  _target_: hyper_parallel.data.text.build_dataset.build_indexed_text_dataset
+  data_path: data/mmap_deepseekv3_datasets_text_document
+  model_assets:
+    tokenizer:
+      _target_: hyper_parallel.data.text.build_tokenizer.AutoTokenizer.from_pretrained
+      pretrained_model_name_or_path: unused
+      tokenizer_type: pretokenized
+      vocab_size: 131072
+      eod_token_id: 2
+      pad_token_id: 3
+  data_config:
+    seq_length: 4096
+    split: 1, 0, 0
+    simple_blend: intra
+    low_level_dataset:
+      _target_: hyper_parallel.models.xing41.dataset_adapter.Xing41MFRecordDataset
+    data_cache_path: ep2-resume/dataset-cache
+dataloader:
+  _target_: hyper_parallel.data.batching.FixedBatchDataLoader
+  collate_fn:
+    _target_: hyper_parallel.data.batching.build_indexed_collate_fn
+  get_batch:
+    _target_: hyper_parallel.data.batching.TextParallelBatch
+    source_type: indexed
+    attention_mode: compressed
+
+checkpoint:
+  restore_from: ep2/checkpoints/global_step_5
+  save_ckpt: false
+  checkpoint_dir: ep2-resume/checkpoints
+  save_steps: 5
+  save_epochs: 0
+  save_total_limit: 1
+
+optimizer:
+  _target_: hyper_parallel.models.xing41.optimizer.build_optimizer
+  fp32_main_params: true
+  muon_layout: mindformers_pynative
+  muon_headwise: true
+  qk_clip_threshold: 100
+  muon_config:
+    muon_lr: 4.0e-05
+    muon_weight_decay: 0.1
+    muon_momentum: 0.95
+    muon_nesterov: true
+    muon_ns_steps: 5
+    muon_ns_epsilon: 1.0e-08
+    muon_ns_variant: legacy
+    matched_adamw_rms: 0.2
+  adamw_config:
+    adamw_lr: 4.0e-05
+    adamw_weight_decay: 0.1
+    adamw_betas: [0.9, 0.95]
+    adamw_eps: 1.0e-08
+lr_scheduler:
+  _target_: hyper_parallel.components.optim.MultiLRScheduler
+  lr_decay_style: cosine
+  lr_config:
+    lr: 4.0e-05
+    min_lr: 2.0e-05
+    lr_start: 0.0
+    lr_warmup_steps: 1500
+loss_fn:
+  _target_: hyper_parallel.components.losses.ModelOutputLoss
+
+memory:
+  mem_info: true
+
+plan_overrides:
+  - match: ['*[!a]_layernorm', '*[.eh]norm', mtp.layers.*.post_norm]
+    replace:
+      kind: module
+      implementation:
+        _target_: hyper_parallel.components.modules.RMSNorm
+
+  - match: [model.layers.*.mlp, '*.mlp.shared_experts']
+    replace:
+      kind: module
+      source_type: hyper_parallel.models.xing41.transformer.modeling_xing4_0.Xing4_0MLP
+      implementation:
+        _target_: hyper_parallel.components.modules.SwiGLUMLP
+        swiglu_limit: 0.0
+
+  - match: model.layers.[01].mlp
+    params:
+      linear_fc1.weight: {tp: replicate}
+      linear_fc2.weight: {tp: replicate}
+
+  - match: mtp.layers.*.eh_proj
+    params:
+      weight: {tp: replicate}
+
+  - match: '*.*_hc'
+    params:
+      hc_base: {tp: replicate}
+      hc_fn: {tp: replicate}
+      hc_scale: {tp: replicate}

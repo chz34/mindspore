@@ -1,0 +1,353 @@
+{
+  "201/host4/ep2": {
+    "yaml": "four-layer-host/ep2/config.yaml",
+    "source": "ff1a4ab0dcd94de743ea4f9701835acd12244f67",
+    "output_dir": "ep2",
+    "restore_from": "",
+    "reference_output": "",
+    "steps": 30,
+    "source_case": null
+  },
+  "201/host4/ep2-resume": {
+    "yaml": "four-layer-host/ep2-resume/config.yaml",
+    "source": "ff1a4ab0dcd94de743ea4f9701835acd12244f67",
+    "output_dir": "ep2-resume",
+    "restore_from": "ep2/checkpoints/global_step_5",
+    "reference_output": "ep2",
+    "steps": 30,
+    "source_case": "201/host4/ep2"
+  },
+  "201/mhc/fsdp8": {
+    "yaml": "six-layer/mhc/fsdp8/config.yaml",
+    "source": "ff1a4ab0dcd94de743ea4f9701835acd12244f67",
+    "output_dir": "mhc/fsdp8",
+    "restore_from": "",
+    "reference_output": "",
+    "steps": 30,
+    "source_case": null
+  },
+  "201/mhc/fsdp8-resume": {
+    "yaml": "six-layer/mhc/fsdp8-resume/config.yaml",
+    "source": "ff1a4ab0dcd94de743ea4f9701835acd12244f67",
+    "output_dir": "mhc/fsdp8-resume",
+    "restore_from": "mhc/fsdp8/checkpoints/global_step_5",
+    "reference_output": "mhc/fsdp8",
+    "steps": 30,
+    "source_case": "201/mhc/fsdp8"
+  },
+  "201/mhc/selective": {
+    "yaml": "six-layer/mhc/selective/config.yaml",
+    "source": "ff1a4ab0dcd94de743ea4f9701835acd12244f67",
+    "output_dir": "mhc/selective",
+    "restore_from": "mhc/fsdp8/checkpoints/global_step_5",
+    "reference_output": "mhc/fsdp8",
+    "steps": 30,
+    "source_case": "201/mhc/fsdp8"
+  },
+  "201/mhc/full": {
+    "yaml": "six-layer/mhc/full/config.yaml",
+    "source": "ff1a4ab0dcd94de743ea4f9701835acd12244f67",
+    "output_dir": "mhc/full",
+    "restore_from": "mhc/fsdp8/checkpoints/global_step_5",
+    "reference_output": "mhc/fsdp8",
+    "steps": 30,
+    "source_case": "201/mhc/fsdp8"
+  },
+  "201/mhc/joint": {
+    "yaml": "six-layer/mhc/joint/config.yaml",
+    "source": "ff1a4ab0dcd94de743ea4f9701835acd12244f67",
+    "output_dir": "mhc/joint",
+    "restore_from": "mhc/fsdp8/checkpoints/global_step_5",
+    "reference_output": "mhc/fsdp8",
+    "steps": 30,
+    "source_case": "201/mhc/fsdp8"
+  },
+  "129/mhc/fsdp8": {
+    "yaml": "six-layer/mhc/fsdp8/config.yaml",
+    "source": "ff1a4ab0dcd94de743ea4f9701835acd12244f67",
+    "output_dir": "mhc/fsdp8",
+    "restore_from": "",
+    "reference_output": "",
+    "steps": 30,
+    "source_case": null
+  },
+  "129/mhc/tp2-sp": {
+    "yaml": "six-layer/mhc/tp2-sp/config.yaml",
+    "source": "ff1a4ab0dcd94de743ea4f9701835acd12244f67",
+    "output_dir": "mhc/tp2-sp",
+    "restore_from": "mhc/fsdp8/checkpoints/global_step_5",
+    "reference_output": "mhc/fsdp8",
+    "steps": 30,
+    "source_case": "129/mhc/fsdp8"
+  },
+  "129/mhc/cp2": {
+    "yaml": "six-layer/mhc/cp2/config.yaml",
+    "source": "ff1a4ab0dcd94de743ea4f9701835acd12244f67",
+    "output_dir": "mhc/cp2",
+    "restore_from": "mhc/fsdp8/checkpoints/global_step_5",
+    "reference_output": "mhc/fsdp8",
+    "steps": 30,
+    "source_case": "129/mhc/fsdp8"
+  },
+  "129/mhc/hsdp2x4": {
+    "yaml": "six-layer/mhc/hsdp2x4/config.yaml",
+    "source": "ff1a4ab0dcd94de743ea4f9701835acd12244f67",
+    "output_dir": "mhc/hsdp2x4",
+    "restore_from": "mhc/fsdp8/checkpoints/global_step_5",
+    "reference_output": "mhc/fsdp8",
+    "steps": 30,
+    "source_case": "129/mhc/fsdp8"
+  },
+  "129/attnres/fsdp8": {
+    "yaml": "six-layer/attnres/fsdp8/config.yaml",
+    "source": "ff1a4ab0dcd94de743ea4f9701835acd12244f67",
+    "output_dir": "attnres/fsdp8",
+    "restore_from": "",
+    "reference_output": "",
+    "steps": 30,
+    "source_case": null
+  },
+  "129/attnres/ep2": {
+    "yaml": "six-layer/attnres/ep2/config.yaml",
+    "source": "ff1a4ab0dcd94de743ea4f9701835acd12244f67",
+    "output_dir": "attnres/ep2",
+    "restore_from": "attnres/fsdp8/checkpoints/global_step_5",
+    "reference_output": "attnres/fsdp8",
+    "steps": 30,
+    "source_case": "129/attnres/fsdp8"
+  },
+  "129/attnres/full": {
+    "yaml": "six-layer/attnres/full/config.yaml",
+    "source": "ff1a4ab0dcd94de743ea4f9701835acd12244f67",
+    "output_dir": "attnres/full",
+    "restore_from": "attnres/fsdp8/checkpoints/global_step_5",
+    "reference_output": "attnres/fsdp8",
+    "steps": 30,
+    "source_case": "129/attnres/fsdp8"
+  },
+  "129/attnres/hsdp2x4": {
+    "yaml": "six-layer/attnres/hsdp2x4/config.yaml",
+    "source": "ff1a4ab0dcd94de743ea4f9701835acd12244f67",
+    "output_dir": "attnres/hsdp2x4",
+    "restore_from": "attnres/fsdp8/checkpoints/global_step_5",
+    "reference_output": "attnres/fsdp8",
+    "steps": 30,
+    "source_case": "129/attnres/fsdp8"
+  },
+  "129/attnres/hsdp-selective": {
+    "yaml": "six-layer/attnres/hsdp-selective/config.yaml",
+    "source": "ff1a4ab0dcd94de743ea4f9701835acd12244f67",
+    "output_dir": "attnres/hsdp-selective",
+    "restore_from": "attnres/fsdp8/checkpoints/global_step_5",
+    "reference_output": "attnres/fsdp8",
+    "steps": 30,
+    "source_case": "129/attnres/fsdp8"
+  },
+  "129/attnres/joint": {
+    "yaml": "six-layer/attnres/joint/config.yaml",
+    "source": "ff1a4ab0dcd94de743ea4f9701835acd12244f67",
+    "output_dir": "attnres/joint",
+    "restore_from": "attnres/fsdp8/checkpoints/global_step_5",
+    "reference_output": "attnres/fsdp8",
+    "steps": 30,
+    "source_case": "129/attnres/fsdp8"
+  },
+  "129/adamw/fsdp8": {
+    "yaml": "six-layer/adamw/fsdp8/config.yaml",
+    "source": "ff1a4ab0dcd94de743ea4f9701835acd12244f67",
+    "output_dir": "adamw/fsdp8",
+    "restore_from": "",
+    "reference_output": "",
+    "steps": 30,
+    "source_case": null
+  },
+  "129/adamw/joint": {
+    "yaml": "six-layer/adamw/joint/config.yaml",
+    "source": "ff1a4ab0dcd94de743ea4f9701835acd12244f67",
+    "output_dir": "adamw/joint",
+    "restore_from": "adamw/fsdp8/checkpoints/global_step_5",
+    "reference_output": "adamw/fsdp8",
+    "steps": 30,
+    "source_case": "129/adamw/fsdp8"
+  },
+  "129/engram-small/fsdp8": {
+    "yaml": "six-layer/engram-small/fsdp8/config.yaml",
+    "source": "ff1a4ab0dcd94de743ea4f9701835acd12244f67",
+    "output_dir": "engram-small/fsdp8",
+    "restore_from": "",
+    "reference_output": "",
+    "steps": 30,
+    "source_case": null
+  },
+  "129/engram-small/ep2": {
+    "yaml": "six-layer/engram-small/ep2/config.yaml",
+    "source": "ff1a4ab0dcd94de743ea4f9701835acd12244f67",
+    "output_dir": "engram-small/ep2",
+    "restore_from": "engram-small/fsdp8/checkpoints/global_step_5",
+    "reference_output": "engram-small/fsdp8",
+    "steps": 30,
+    "source_case": "129/engram-small/fsdp8"
+  },
+  "59/host4/ep1": {
+    "yaml": "four-layer-host/ep1/config.yaml",
+    "source": "ff1a4ab0dcd94de743ea4f9701835acd12244f67",
+    "output_dir": "ep1",
+    "restore_from": "",
+    "reference_output": "",
+    "steps": 30,
+    "source_case": null
+  },
+  "59/host4/ep1-resume": {
+    "yaml": "four-layer-host/ep1-resume/config.yaml",
+    "source": "ff1a4ab0dcd94de743ea4f9701835acd12244f67",
+    "output_dir": "ep1-resume",
+    "restore_from": "ep1/checkpoints/global_step_5",
+    "reference_output": "ep1",
+    "steps": 30,
+    "source_case": "59/host4/ep1"
+  },
+  "59/host6-full/six-ep1-full": {
+    "yaml": "six-layer-host/six-ep1-full/config.yaml",
+    "source": "ff1a4ab0dcd94de743ea4f9701835acd12244f67",
+    "output_dir": "six-ep1-full",
+    "restore_from": "",
+    "reference_output": "",
+    "steps": 30,
+    "source_case": null
+  },
+  "59/host4/repair-4l-30": {
+    "yaml": "four-layer-host/ep2-cross-30/config.yaml",
+    "source": "27b4fe8eadc739079ca305da4fe2dcf9119806bb",
+    "output_dir": "ep2-cross-30",
+    "restore_from": "ep1/checkpoints/global_step_5",
+    "reference_output": "ep1",
+    "steps": 30,
+    "source_case": "59/host4/ep1"
+  },
+  "59/host6-full/repair-6l": {
+    "yaml": "six-layer-host/six-ep2-cross/config.yaml",
+    "source": "27b4fe8eadc739079ca305da4fe2dcf9119806bb",
+    "output_dir": "six-ep2-cross",
+    "restore_from": "six-ep1-full/checkpoints/global_step_5",
+    "reference_output": "six-ep1-full",
+    "steps": 30,
+    "source_case": "59/host6-full/six-ep1-full"
+  },
+  "201/host4/ep1-from-ep2": {
+    "yaml": "four-layer-host/ep1-from-ep2/config.yaml",
+    "source": "27b4fe8eadc739079ca305da4fe2dcf9119806bb",
+    "output_dir": "ep1",
+    "restore_from": "ep2/checkpoints/global_step_5",
+    "reference_output": "ep2",
+    "steps": 30,
+    "source_case": "201/host4/ep2"
+  },
+  "59/host6-full/six-ep2-full": {
+    "yaml": "six-layer-host/six-ep2-full/config.yaml",
+    "source": "ff1a4ab0dcd94de743ea4f9701835acd12244f67",
+    "output_dir": "six-ep2-full",
+    "restore_from": "",
+    "reference_output": "",
+    "steps": 30,
+    "source_case": null
+  },
+  "59/host6-full/six-ep2-full-resume": {
+    "yaml": "six-layer-host/six-ep2-full-resume/config.yaml",
+    "source": "ff1a4ab0dcd94de743ea4f9701835acd12244f67",
+    "output_dir": "six-ep2-full-resume",
+    "restore_from": "six-ep2-full/checkpoints/global_step_5",
+    "reference_output": "six-ep2-full",
+    "steps": 30,
+    "source_case": "59/host6-full/six-ep2-full"
+  },
+  "129/adamw-bias-off/fsdp8": {
+    "yaml": "six-layer/adamw-bias-off/fsdp8/config.yaml",
+    "source": "ff1a4ab0dcd94de743ea4f9701835acd12244f67",
+    "output_dir": "adamw-bias-off/fsdp8",
+    "restore_from": "",
+    "reference_output": "",
+    "steps": 30,
+    "source_case": null
+  },
+  "129/adamw-bias-off/joint": {
+    "yaml": "six-layer/adamw-bias-off/joint/config.yaml",
+    "source": "ff1a4ab0dcd94de743ea4f9701835acd12244f67",
+    "output_dir": "adamw-bias-off/joint",
+    "restore_from": "adamw-bias-off/fsdp8/checkpoints/global_step_5",
+    "reference_output": "adamw-bias-off/fsdp8",
+    "steps": 30,
+    "source_case": "129/adamw-bias-off/fsdp8"
+  },
+  "129/attnres/joint-template": {
+    "yaml": "six-layer/attnres/joint-template/config.yaml",
+    "source": "ff1a4ab0dcd94de743ea4f9701835acd12244f67",
+    "output_dir": "attnres-template/joint",
+    "restore_from": "attnres/fsdp8/checkpoints/global_step_5",
+    "reference_output": "attnres/fsdp8",
+    "steps": 30,
+    "source_case": "129/attnres/fsdp8"
+  },
+  "129/host6/six-ep1": {
+    "yaml": "six-layer-host/six-ep1/config.yaml",
+    "source": "ff1a4ab0dcd94de743ea4f9701835acd12244f67",
+    "output_dir": "six-ep1",
+    "restore_from": "",
+    "reference_output": "",
+    "steps": 30,
+    "source_case": null
+  },
+  "129/host6/six-ep2": {
+    "yaml": "six-layer-host/six-ep2/config.yaml",
+    "source": "27b4fe8eadc739079ca305da4fe2dcf9119806bb",
+    "output_dir": "six-ep2",
+    "restore_from": "six-ep1/checkpoints/global_step_5",
+    "reference_output": "six-ep1",
+    "steps": 30,
+    "source_case": "129/host6/six-ep1"
+  },
+  "201/host6-joint/base": {
+    "yaml": "six-layer-host/joint-base/config.yaml",
+    "source": "ff1a4ab0dcd94de743ea4f9701835acd12244f67",
+    "output_dir": "base",
+    "restore_from": "",
+    "reference_output": "",
+    "steps": 30,
+    "source_case": null
+  },
+  "201/host6-joint/resume": {
+    "yaml": "six-layer-host/joint-resume/config.yaml",
+    "source": "ff1a4ab0dcd94de743ea4f9701835acd12244f67",
+    "output_dir": "resume",
+    "restore_from": "base/checkpoints/global_step_5",
+    "reference_output": "base",
+    "steps": 30,
+    "source_case": "201/host6-joint/base"
+  },
+  "201/host4/ep2-long": {
+    "yaml": "four-layer-host/ep2-long/config.yaml",
+    "source": "ff1a4ab0dcd94de743ea4f9701835acd12244f67",
+    "output_dir": "ep2-long",
+    "restore_from": "ep2/checkpoints/global_step_5",
+    "reference_output": "ep2",
+    "steps": 150,
+    "source_case": "201/host4/ep2"
+  },
+  "201/mhc/fsdp8-long": {
+    "yaml": "six-layer/mhc/fsdp8-long/config.yaml",
+    "source": "ff1a4ab0dcd94de743ea4f9701835acd12244f67",
+    "output_dir": "mhc/fsdp8-long",
+    "restore_from": "mhc/fsdp8/checkpoints/global_step_5",
+    "reference_output": "mhc/fsdp8",
+    "steps": 150,
+    "source_case": "201/mhc/fsdp8"
+  },
+  "59/host6-full/six-ep1-full-long": {
+    "yaml": "six-layer-host/six-ep1-full-long/config.yaml",
+    "source": "ff1a4ab0dcd94de743ea4f9701835acd12244f67",
+    "output_dir": "six-ep1-full-long",
+    "restore_from": "six-ep1-full/checkpoints/global_step_5",
+    "reference_output": "six-ep1-full",
+    "steps": 150,
+    "source_case": "59/host6-full/six-ep1-full"
+  }
+}
