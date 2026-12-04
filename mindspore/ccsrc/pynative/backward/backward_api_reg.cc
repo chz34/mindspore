@@ -147,6 +147,10 @@ py::object RunBackward(const py::object &tensors, const py::object &grad_tensors
       py_grads[i] = py::none();
       continue;
     }
+    if (tuple_grads->value()[i]->isa<tensor::COOTensor>()) {
+      py_grads[i] = py::reinterpret_steal<py::object>(tensor::Wrap(tuple_grads->value()[i]));
+      continue;
+    }
     auto tensor = tuple_grads->value()[i]->cast<tensor::TensorPtr>();
     if (tensor == nullptr) {
       MS_LOG(EXCEPTION)

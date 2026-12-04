@@ -89,7 +89,9 @@ Creation Operations
 
     mindspore.mint.arange
     mindspore.mint.empty
+    mindspore.mint.empty_strided
     mindspore.mint.empty_like
+    mindspore.mint.empty_permuted
     mindspore.mint.eye
     mindspore.mint.full
     mindspore.mint.full_like
@@ -127,6 +129,7 @@ Indexing, Slicing, Joining, Mutating Operations
     mindspore.mint.stack
     mindspore.mint.swapaxes
     mindspore.mint.tile
+    mindspore.mint.as_strided
     mindspore.mint.transpose
     mindspore.mint.unbind
     mindspore.mint.unsqueeze
@@ -230,6 +233,7 @@ Pointwise Operations
     mindspore.mint.sqrt
     mindspore.mint.square
     mindspore.mint.sub
+    mindspore.mint.rsub
     mindspore.mint.t
     mindspore.mint.tan
     mindspore.mint.tanh
@@ -258,6 +262,7 @@ Reduction Operations
     mindspore.mint.min
     mindspore.mint.nansum
     mindspore.mint.norm
+    mindspore.mint.layer_norm
     mindspore.mint.prod
     mindspore.mint.std
     mindspore.mint.std_mean
@@ -658,9 +663,11 @@ Algorithms
     :nosignatures:
     :template: classtemplate.rst
 
+    mindspore.mint._fused_adamw_
     mindspore.mint.optim.Adam
     mindspore.mint.optim.AdamW
     mindspore.mint.optim.FusedAdamW
+    mindspore.mint.optim.SparseAdam
     mindspore.mint.optim.SGD
 
 mindspore.mint.linalg

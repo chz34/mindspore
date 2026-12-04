@@ -412,6 +412,12 @@ ValuePtr AutoGradUtil::MakeOutput(bool requires_grad, const std::vector<tensor::
 
 void AutoGradUtil::BumpVersion(const ValuePtr &value) {
   MS_EXCEPTION_IF_NULL(value);
+  if (value->isa<ValueSequence>()) {
+    for (const auto &element : value->cast<ValueSequencePtr>()->value()) {
+      BumpVersion(element);
+    }
+    return;
+  }
   auto tensor = value->cast<tensor::TensorPtr>();
   MS_EXCEPTION_IF_NULL(tensor);
   tensor->BumpVersion();
@@ -703,17 +709,25 @@ void AutoGradUtil::CacheOutputAbstract(const ValuePtr &v, const abstract::Abstra
   }
 }
 
-TensorPtr AutoGradUtil::CheckAndCloneInplaceInput(const PrimitivePtr &prim, ValuePtrList &&inputs) {
-  auto input_tensor = inputs[0]->cast<tensor::TensorPtr>();
-  MS_EXCEPTION_IF_NULL(input_tensor);
+ValuePtr AutoGradUtil::CheckAndCloneInplaceInput(const PrimitivePtr &prim, ValuePtrList &&inputs) {
   ValuePtr val = nullptr;
   if (!kernel::pyboost::OpRunStatus::Get().RequireGrad() ||
       !BpropExpander::IsCloneInplaceInput(BpropCallback(prim, &inputs, &val))) {
     return nullptr;
   }
   MS_LOG(DEBUG) << "Begin clone src value for op " << prim->name();
-  auto output = kernel::pyboost::clone(input_tensor);
-  return output;
+  if (inputs[0]->isa<ValueSequence>()) {
+    ValuePtrList clones;
+    for (const auto &value : inputs[0]->cast<ValueSequencePtr>()->value()) {
+      const auto tensor = value->cast<tensor::TensorPtr>();
+      MS_EXCEPTION_IF_NULL(tensor);
+      clones.push_back(kernel::pyboost::clone(tensor));
+    }
+    return std::make_shared<ValueTuple>(std::move(clones));
+  }
+  const auto input_tensor = inputs[0]->cast<tensor::TensorPtr>();
+  MS_EXCEPTION_IF_NULL(input_tensor);
+  return kernel::pyboost::clone(input_tensor);
 }
 
 ValuePtr AutoGradUtil::ShallowCopyAndDetach(const ValuePtr &value) {
@@ -744,6 +758,44 @@ TensorPtr AutoGradUtil::Add(const TensorPtr &input, const TensorPtr &other) {
   kernel::pyboost::OpStatus status{false, DeviceManagerConf::GetInstance()->device_type()};
   kernel::pyboost::OpRunStatus::Get().set_run_info(std::move(status));
   return kernel::pyboost::add(input, other);
+}
+
+ValuePtr AutoGradUtil::Add(const ValuePtr &input, const ValuePtr &other) {
+  MS_EXCEPTION_IF_NULL(input);
+  MS_EXCEPTION_IF_NULL(other);
+  auto lhs = input->cast<tensor::COOTensorPtr>();
+  auto rhs = other->cast<tensor::COOTensorPtr>();
+  if (lhs == nullptr && rhs == nullptr) {
+    return Add(input->cast<tensor::TensorPtr>(), other->cast<tensor::TensorPtr>());
+  }
+  kernel::pyboost::OpStatus status{false, DeviceManagerConf::GetInstance()->device_type()};
+  kernel::pyboost::OpRunStatus::Get().set_run_info(std::move(status));
+  if (lhs != nullptr && rhs != nullptr) {
+    MS_EXCEPTION_IF_CHECK_FAIL(lhs->shape() == rhs->shape(), "Sparse gradients must have the same dense shape");
+    MS_EXCEPTION_IF_CHECK_FAIL(lhs->GetIndices()->shape().back() == rhs->GetIndices()->shape().back(),
+                               "Sparse gradients must have the same sparse dimensions");
+    auto axis = std::make_shared<Int64Imm>(0);
+    auto indices =
+      kernel::pyboost::concat(std::make_shared<ValueTuple>(ValuePtrList{lhs->GetIndices(), rhs->GetIndices()}), axis);
+    auto values =
+      kernel::pyboost::concat(std::make_shared<ValueTuple>(ValuePtrList{lhs->GetValues(), rhs->GetValues()}), axis);
+    return std::make_shared<tensor::COOTensor>(indices, values, lhs->shape());
+  }
+  const auto &sparse = lhs == nullptr ? rhs : lhs;
+  auto dense = (lhs == nullptr ? input : other)->cast<tensor::TensorPtr>();
+  MS_EXCEPTION_IF_NULL(dense);
+  MS_EXCEPTION_IF_CHECK_FAIL(dense->shape() == sparse->shape(), "Gradient shapes must match before accumulation");
+  return kernel::pyboost::tensor_scatter_add(dense, sparse->GetIndices(), sparse->GetValues());
+}
+
+ValuePtr AutoGradUtil::Clone(const ValuePtr &input) {
+  MS_EXCEPTION_IF_NULL(input);
+  if (input->isa<tensor::COOTensor>()) {
+    auto sparse = input->cast<tensor::COOTensorPtr>();
+    return std::make_shared<tensor::COOTensor>(Clone(sparse->GetIndices()), Clone(sparse->GetValues()),
+                                               sparse->shape());
+  }
+  return Clone(input->cast<tensor::TensorPtr>());
 }
 
 TensorPtr AutoGradUtil::Clone(const TensorPtr &input) {
@@ -782,6 +834,14 @@ ValuePtrList AutoGradUtil::AutoCastAndReduce(const ValuePtrList &gradients,
       continue;
     }
     MS_EXCEPTION_IF_NULL(gradients[i]);
+    if (gradients[i]->isa<tensor::COOTensor>()) {
+      const auto &sparse = gradients[i]->cast<tensor::COOTensorPtr>();
+      MS_EXCEPTION_IF_CHECK_FAIL(input_info.IsSameShape(sparse->shape()),
+                                 "Sparse gradient shape must match the input shape");
+      auto values = Cast(sparse->GetValues(), input_info.dtype());
+      (void)grads.emplace_back(std::make_shared<tensor::COOTensor>(sparse->GetIndices(), values, sparse->shape()));
+      continue;
+    }
     auto grad_tensor = gradients[i]->cast<tensor::TensorPtr>();
     MS_EXCEPTION_IF_NULL(grad_tensor);
     if (input_info.IsSameShape(grad_tensor->shape())) {

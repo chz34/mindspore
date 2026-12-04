@@ -21,6 +21,9 @@
 #include <algorithm>
 #include <vector>
 #include <set>
+#include <iomanip>
+#include <limits>
+#include <sstream>
 
 #include "ir/tensor_new.h"
 #include "primitive/sparse_ops.h"
@@ -197,6 +200,11 @@ std::string Common::GetIdByValue(const ValuePtr &v) {
   }
   if (v->isa<IntegerImm>()) {
     return "I" + std::to_string(v->cast<Int64ImmPtr>()->value());
+  }
+  if (v->isa<FP64Imm>()) {
+    std::ostringstream id;
+    id << "D" << std::setprecision(std::numeric_limits<double>::max_digits10) << v->cast<FP64ImmPtr>()->value();
+    return id.str();
   }
   if (v->isa<FloatImm>()) {
     return "F" + std::to_string(v->cast<FP32ImmPtr>()->value());
@@ -407,6 +415,13 @@ tensor::TensorPtr Common::ConvertStubNodeToTensor(const ValuePtr &v, bool need_c
     return tensor;
   }
   if (is_inplace) {
+    // Implicit H2D migrates the input object. Do not replace a CPU view with a
+    // separate contiguous Tensor before this migration, or in-place writes would
+    // only update that temporary object. The H2D path gathers its logical values.
+    if (device_target == device::DeviceType::kCPU &&
+        kernel::pyboost::OpRunStatus::Get().device_target() == device::DeviceType::kAscend) {
+      return tensor;
+    }
     const auto &storage_info = tensor->storage_info();
     if (storage_info->storage_offset == 0 && storage_info->is_contiguous) {
       return tensor;
@@ -1057,7 +1072,7 @@ py::object PyBoost::RunPyFunction(const PrimitivePtr &prim, const py::list &args
   return pynative_executor->RunOpStub(wrap_args);
 }
 
-void PyBoost::DoGrad(const TensorPtr &clone_tensor, const OpGradInfoPtr &grad_info, const AsyncStatus &async_status) {
+void PyBoost::DoGrad(const ValuePtr &clone_tensor, const OpGradInfoPtr &grad_info, const AsyncStatus &async_status) {
   static const std::string kDoGradName = "DoGrad";
   runtime::ProfilerRecorder profiler(runtime::ProfilerModule::kPynative, runtime::ProfilerEvent::kPyNativeFrontendTask,
                                      kDoGradName, false);
@@ -1093,6 +1108,10 @@ void PyBoost::MarkSideEffect(PyObject *arg) {
     Py_ssize_t tup_size = PyTuple_Size(arg);
     for (Py_ssize_t i = 0; i < tup_size; ++i) {
       MarkSideEffect(PyTuple_GetItem(arg, i));
+    }
+  } else if (PyList_Check(arg)) {
+    for (Py_ssize_t i = 0; i < PyList_Size(arg); ++i) {
+      MarkSideEffect(PyList_GetItem(arg, i));
     }
   }
 }

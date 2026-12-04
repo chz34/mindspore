@@ -110,6 +110,19 @@ REG_BPROP_BUILDER("ClampMin").SetUnusedInputs({i2}).SetBody(BODYFUNC(ib) {
   return {dx, ib->OutZeros(min)};
 });
 
+REG_BPROP_BUILDER("ClampMinTensor").SetUnusedInputs({i2}).SetBody(BODYFUNC(ib) {
+  const auto &x = ib->GetInput(i0);
+  const auto &min = ib->GetInput(i1);
+  const auto &dout = ib->GetInput(i3);
+  auto cast_x = ib->Cast(x, ib->GetDtype(dout));
+  auto cast_min = ib->Cast(min, ib->GetDtype(dout));
+  auto zero = ib->Tensor(0., ib->GetDtype(dout));
+  auto dx = ib->Select(ib->GreaterEqual(cast_x, cast_min), dout, zero);
+  auto dmin = ib->Select(ib->Less(cast_x, cast_min), dout, zero);
+  auto gradients = BinopGradCommon(ib, x, min, dx, dmin);
+  return {ib->Cast(gradients[i0], ib->GetDtype(x)), ib->Cast(gradients[i1], ib->GetDtype(min))};
+});
+
 static NodePtrList ClampScalarBprop(BpropBuilder *ib) {
   const auto &x = ib->GetInput(i0);
   const auto &min = ib->GetInput(i1);

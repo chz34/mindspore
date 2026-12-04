@@ -84,9 +84,13 @@ Tensor
     :nosignatures:
     :template: classtemplate.rst
 
+    mindspore.mint._foreach_mul_
+    mindspore.mint._foreach_copy_
     mindspore.mint.arange
     mindspore.mint.empty
+    mindspore.mint.empty_strided
     mindspore.mint.empty_like
+    mindspore.mint.empty_permuted
     mindspore.mint.eye
     mindspore.mint.full
     mindspore.mint.full_like
@@ -124,6 +128,7 @@ Tensor
     mindspore.mint.stack
     mindspore.mint.swapaxes
     mindspore.mint.tile
+    mindspore.mint.as_strided
     mindspore.mint.transpose
     mindspore.mint.unbind
     mindspore.mint.unsqueeze
@@ -163,6 +168,8 @@ Tensor
     mindspore.mint.acos
     mindspore.mint.acosh
     mindspore.mint.add
+    mindspore.mint._foreach_add
+    mindspore.mint._foreach_add_
     mindspore.mint.arccos
     mindspore.mint.arccosh
     mindspore.mint.arcsin
@@ -227,6 +234,7 @@ Tensor
     mindspore.mint.sqrt
     mindspore.mint.square
     mindspore.mint.sub
+    mindspore.mint.rsub
     mindspore.mint.t
     mindspore.mint.tan
     mindspore.mint.tanh
@@ -248,6 +256,7 @@ Reduction运算
     mindspore.mint.argmax
     mindspore.mint.argmin
     mindspore.mint.count_nonzero
+    mindspore.mint._foreach_norm
     mindspore.mint.logsumexp
     mindspore.mint.max
     mindspore.mint.mean
@@ -255,6 +264,7 @@ Reduction运算
     mindspore.mint.min
     mindspore.mint.nansum
     mindspore.mint.norm
+    mindspore.mint.layer_norm
     mindspore.mint.prod
     mindspore.mint.std
     mindspore.mint.std_mean
@@ -653,9 +663,11 @@ mindspore.mint.optim
     :nosignatures:
     :template: classtemplate.rst
 
+    mindspore.mint._fused_adamw_
     mindspore.mint.optim.Adam
     mindspore.mint.optim.AdamW
     mindspore.mint.optim.FusedAdamW
+    mindspore.mint.optim.SparseAdam
     mindspore.mint.optim.SGD
 
 mindspore.mint.linalg

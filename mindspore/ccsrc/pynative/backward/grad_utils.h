@@ -110,10 +110,12 @@ struct AutoGradUtil {
   static void ClearAutoGradStaticCache();
   static void CheckAndSetAbstract(const OpGradInfoPtr &op_grad_info);
   static void CacheOutputAbstract(const ValuePtr &v, const abstract::AbstractBasePtr &abs);
-  static TensorPtr CheckAndCloneInplaceInput(const PrimitivePtr &prim, ValuePtrList &&inputs);
+  static ValuePtr CheckAndCloneInplaceInput(const PrimitivePtr &prim, ValuePtrList &&inputs);
   static ValuePtr ShallowCopyAndDetach(const ValuePtr &value);
   static TensorPtr ViewAsSelfWithNoGrad(const TensorPtr &self);
   static TensorPtr Add(const TensorPtr &input, const TensorPtr &other);
+  static ValuePtr Add(const ValuePtr &input, const ValuePtr &other);
+  static ValuePtr Clone(const ValuePtr &input);
   static TensorPtr Clone(const TensorPtr &input);
   static std::vector<autograd::TensorMeta> GenerateInputsMeta(const std::vector<autograd::Edge> &inputs);
   static ValuePtrList AutoCastAndReduce(const ValuePtrList &gradients,

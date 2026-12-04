@@ -302,6 +302,17 @@ static inline void CheckScalarCompareTypes(TypeId x_type, TypeId y_type) {
 // Promote type for Tensor-Scalar binary ops in infer stage.
 // The rule matches current Muls infer: bool < integral < floating < complex.
 static inline TypeId PromoteTensorScalarType(TypeId tensor_type_id, TypeId scalar_type_id) {
+  // Python complex values retain double precision, but their category is weak:
+  // real tensors below float64 promote to the default complex64 dtype.
+  if (scalar_type_id == kNumberTypeComplex64 || scalar_type_id == kNumberTypeComplex128) {
+    if (tensor_type_id == kNumberTypeFloat16) {
+      MS_EXCEPTION(TypeError) << "Complex scalar promotion from float16 requires unsupported complex32 dtype.";
+    }
+    if (tensor_type_id == kNumberTypeFloat64 || tensor_type_id == kNumberTypeComplex128) {
+      return kNumberTypeComplex128;
+    }
+    return kNumberTypeComplex64;
+  }
   constexpr int typeLevelBool = 0;
   constexpr int typeLevelInt = 1;
   constexpr int typeLevelFloat = 2;
