@@ -34,19 +34,13 @@ class TestMetaUniformRouting(unittest.TestCase):
         for generator in (None, ms.Generator()):
             with self.subTest(generator=generator):
                 with patch.object(ms.Generator, "_step", side_effect=AssertionError("must not sample")):
-                    with patch.object(random_func, "inplace_uniform_op", return_value=source) as primitive:
+                    with patch.object(random_func, "_uniform__instance", return_value=source) as primitive:
                         result = random_func.uniform_(source, 1, 16, generator=generator)
                 self.assertIs(result, source)
                 primitive.assert_called_once()
                 self.assertIs(primitive.call_args.args[0], source)
                 self.assertEqual(primitive.call_args.args[1:3], (1, 16))
-                seed, offset = primitive.call_args.args[3:5]
-                self.assertIsNot(seed, offset)
-                self.assertIsNot(seed, random_func.generator_step_)
-                self.assertIsNot(offset, random_func.generator_step_)
-                for placeholder in (seed, offset):
-                    self.assertEqual(placeholder.shape, ())
-                    self.assertEqual(placeholder.dtype, ms.int64)
+                self.assertIsNone(primitive.call_args.kwargs["generator"])
 
     def test_meta_uniform_rejects_invalid_generator(self):
         """
@@ -55,7 +49,7 @@ class TestMetaUniformRouting(unittest.TestCase):
         Expectation: TypeError is raised before invoking the primitive.
         """
         source = ms.Tensor(shape=(2,), dtype=ms.float32, device="meta")
-        with patch.object(random_func, "inplace_uniform_op") as primitive:
+        with patch.object(random_func, "_uniform__instance") as primitive:
             with self.assertRaisesRegex(TypeError, "Generator"):
                 random_func.uniform_(source, generator=object())
         primitive.assert_not_called()
@@ -64,15 +58,13 @@ class TestMetaUniformRouting(unittest.TestCase):
         """
         Feature: Real uniform routing.
         Description: Mock sampling and execution for an ordinary host tensor.
-        Expectation: The supplied generator advances once and its state is passed unchanged to the primitive.
+        Expectation: The native binding receives the supplied generator and owns the RNG state update.
         """
         source = ms.Tensor([1.0], ms.float32)
         generator = ms.Generator()
-        seed, offset = object(), object()
-        with patch.object(ms.Generator, "_step", return_value=(seed, offset)) as step:
-            with patch.object(random_func, "inplace_uniform_op", return_value=source) as primitive:
+        with patch.object(ms.Generator, "_step", side_effect=AssertionError("must not sample twice")):
+            with patch.object(random_func, "_uniform__instance", return_value=source) as primitive:
                 self.assertIs(random_func.uniform_(source, generator=generator), source)
-        step.assert_called_once()
         primitive.assert_called_once()
-        self.assertIs(primitive.call_args.args[3], seed)
-        self.assertIs(primitive.call_args.args[4], offset)
+        self.assertIs(primitive.call_args.args[0], source)
+        self.assertIs(primitive.call_args.kwargs["generator"], generator)
