@@ -2125,5 +2125,6 @@ __all__.extend(optim.__all__)
 __all__.extend(linalg.__all__)
 __all__.extend(special.__all__)
 __all__.extend(distributed.__all__)
+__all__.extend(npu.__all__)
 
 __all__.extend(["sparse_coo_tensor", "sparse_csr_tensor", "strided", "sparse_coo", "sparse_csr"])

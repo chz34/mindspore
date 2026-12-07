@@ -387,8 +387,13 @@ REG_BPROP_BUILDER("Conv2DExt").SetUnusedInputs({i7}).SetBody(BODYFUNC(ib) {
   auto &batchfy = ret_batchfy[i0];
   auto batchfy_conditional = ib->Equal(ib->TupleGetItem(batchfy, i0), ib->Value<int64_t>(1));
   auto cond_out_batchfy = ib->Conditional(
-    batchfy_conditional, [&](Emitter *e) -> NodePtrList { return {x, dout}; },
-    [&](Emitter *e) -> NodePtrList { return {e->ExpandDims(x, i0), e->ExpandDims(dout, i0)}; });
+    batchfy_conditional,
+    [&](Emitter *e) -> NodePtrList {
+      return {x, dout};
+    },
+    [&](Emitter *e) -> NodePtrList {
+      return {e->ExpandDims(x, i0), e->ExpandDims(dout, i0)};
+    });
   nx = ib->TupleGetItem(cond_out_batchfy, i0);
   ndout = ib->TupleGetItem(cond_out_batchfy, i1);
 
@@ -474,7 +479,9 @@ DEF_PURE_SHAPE_CALC(g_conv2d_padding_shapecalc)
       return {{symmetric_padding}, pad_nd, padding_l, padding_neg_pad, {batchfy_value}};
     }
   })
-  .SetInfer([](const ShapeArray &inputs, const HashSet<size_t> &) -> std::vector<int64_t> { return {1, 4, 2, 4, 1}; });
+  .SetInfer([](const ShapeArray &inputs, const HashSet<size_t> &) -> std::vector<int64_t> {
+    return {1, 4, 2, 4, 1};
+  });
 
 REG_BPROP_BUILDER("Conv2DPadding").SetUnusedInputs({i7}).SetBody(BODYFUNC(ib) {
   const auto &x = ib->GetInput(i0);
@@ -503,8 +510,13 @@ REG_BPROP_BUILDER("Conv2DPadding").SetUnusedInputs({i7}).SetBody(BODYFUNC(ib) {
   auto batchfy_conditional = ib->Equal(ib->TupleGetItem(batchfy, 0), ib->Value<int64_t>(1));
 
   auto conv_out_batchfy = ib->Conditional(
-    batchfy_conditional, [&](Emitter *e) -> NodePtrList { return {x, dout}; },
-    [&](Emitter *e) -> NodePtrList { return {e->ExpandDims(x, 0), e->ExpandDims(dout, 0)}; });
+    batchfy_conditional,
+    [&](Emitter *e) -> NodePtrList {
+      return {x, dout};
+    },
+    [&](Emitter *e) -> NodePtrList {
+      return {e->ExpandDims(x, 0), e->ExpandDims(dout, 0)};
+    });
 
   auto batchfy_x = ib->TupleGetItem(conv_out_batchfy, 0);
   auto batchfy_dout = ib->TupleGetItem(conv_out_batchfy, 1);
@@ -626,8 +638,13 @@ REG_BPROP_BUILDER("Conv3DExt").SetUnusedInputs({i7}).SetBody(BODYFUNC(ib) {
   auto &batchfy = ret_batchfy[i0];
   auto batchfy_conditional = ib->Equal(ib->TupleGetItem(batchfy, i0), ib->Value<int64_t>(1));
   auto cond_out_batchfy = ib->Conditional(
-    batchfy_conditional, [&](Emitter *e) -> NodePtrList { return {x, dout}; },
-    [&](Emitter *e) -> NodePtrList { return {e->ExpandDims(x, i0), e->ExpandDims(dout, i0)}; });
+    batchfy_conditional,
+    [&](Emitter *e) -> NodePtrList {
+      return {x, dout};
+    },
+    [&](Emitter *e) -> NodePtrList {
+      return {e->ExpandDims(x, i0), e->ExpandDims(dout, i0)};
+    });
   nx = ib->TupleGetItem(cond_out_batchfy, i0);
   ndout = ib->TupleGetItem(cond_out_batchfy, i1);
 
@@ -709,7 +726,9 @@ DEF_PURE_SHAPE_CALC(g_convolution_str_shapecalc)
       return {{symmetric_padding}, pad_nd, padding_l, padding_neg_pad};
     }
   })
-  .SetInfer([](const ShapeArray &inputs, const HashSet<size_t> &) -> std::vector<int64_t> { return {1, 4, 2, 4}; });
+  .SetInfer([](const ShapeArray &inputs, const HashSet<size_t> &) -> std::vector<int64_t> {
+    return {1, 4, 2, 4};
+  });
 
 REG_BPROP_BUILDER("ConvolutionStr").SetUnusedInputs({i9}).SetBody(BODYFUNC(ib) {
   const auto &x = ib->GetInput(i0);
@@ -823,8 +842,13 @@ REG_BPROP_BUILDER("Conv1DExt").SetUnusedInputs({i7}).SetBody(BODYFUNC(ib) {
   auto &batchfy = ret_batchfy[i0];
   auto batchfy_conditional = ib->Equal(ib->TupleGetItem(batchfy, i0), ib->Value<int64_t>(1));
   auto cond_out_batchfy = ib->Conditional(
-    batchfy_conditional, [&](Emitter *e) -> NodePtrList { return {x, dout}; },
-    [&](Emitter *e) -> NodePtrList { return {e->ExpandDims(x, i0), e->ExpandDims(dout, i0)}; });
+    batchfy_conditional,
+    [&](Emitter *e) -> NodePtrList {
+      return {x, dout};
+    },
+    [&](Emitter *e) -> NodePtrList {
+      return {e->ExpandDims(x, i0), e->ExpandDims(dout, i0)};
+    });
   nx = ib->TupleGetItem(cond_out_batchfy, i0);
   ndout = ib->TupleGetItem(cond_out_batchfy, i1);
 
@@ -1170,7 +1194,9 @@ REG_BPROP_BUILDER("ThresholdGrad").FreeUselessValues(FreeTensorsOfThresholdGrad)
 });
 
 DEF_PURE_SHAPE_CALC(g_topk_1)
-  .SetCalc([](const ShapeArray &inputs) -> ShapeArray { return {{-1, inputs.at(0).back()}}; })
+  .SetCalc([](const ShapeArray &inputs) -> ShapeArray {
+    return {{-1, inputs.at(0).back()}};
+  })
   .SetInfer([](const ShapeArray &, const HashSet<size_t> &) -> std::vector<int64_t> { return {2}; });
 
 DEF_PURE_SHAPE_CALC(g_topk_2)
@@ -1182,7 +1208,9 @@ DEF_PURE_SHAPE_CALC(g_topk_2)
       1, std::accumulate(in_shape.begin(), in_shape.end(), static_cast<int64_t>(1), std::multiplies<int64_t>()));
     return {in_shape_1d_x, {outerdim * in_lastdim}, {in_lastdim}};
   })
-  .SetInfer([](const ShapeArray &, const HashSet<size_t> &) -> std::vector<int64_t> { return {1, 1, 1}; });
+  .SetInfer([](const ShapeArray &, const HashSet<size_t> &) -> std::vector<int64_t> {
+    return {1, 1, 1};
+  });
 
 REG_BPROP_BUILDER("TopK").FreeUselessValues_IO({i0, i1}, {i0}).SetBody(BODYFUNC(ib) {
   const auto &input_x = ib->GetInput(i0);
@@ -2106,7 +2134,9 @@ DEF_PURE_SHAPE_CALC(g_max_pool_grad)
     auto w = x2_shape.at(i3);
     return {{b}, {b, -1}, {1, c * h * w}};
   })
-  .SetInfer([](const ShapeArray &, const HashSet<size_t> &) -> std::vector<int64_t> { return {1, 2, 2}; });
+  .SetInfer([](const ShapeArray &, const HashSet<size_t> &) -> std::vector<int64_t> {
+    return {1, 2, 2};
+  });
 REG_BPROP_BUILDER("MaxPoolGrad").SetUnusedInputs({i2, i3}).SetBody(BODYFUNC(ib) {
   auto device_target = ib->GetTargetFromContext();
   auto is_ascend = device_target == "Ascend";
@@ -2806,8 +2836,13 @@ REG_BPROP_BUILDER("BatchNorm").FreeUselessValues_IO({i2}, {i0, i1}).SetBody(BODY
     }
   } else {
     auto cond_out = ib->Conditional(
-      is_training, [&out](Emitter *e) -> NodePtrList { return {e->TupleGetItem(out, 3), e->TupleGetItem(out, 4)}; },
-      [&mean, &variance](Emitter *e) -> NodePtrList { return {mean, variance}; });
+      is_training,
+      [&out](Emitter *e) -> NodePtrList {
+        return {e->TupleGetItem(out, 3), e->TupleGetItem(out, 4)};
+      },
+      [&mean, &variance](Emitter *e) -> NodePtrList {
+        return {mean, variance};
+      });
     saved_mean = ib->TupleGetItem(cond_out, 0);
     saved_variance = ib->TupleGetItem(cond_out, 1);
   }
@@ -2921,8 +2956,13 @@ REG_BPROP_BUILDER("BatchNormGradExt").SetUnusedInputs({i3, i4, i9}).SetBody(BODY
     }
   } else {
     auto cond_out = ib->Conditional(
-      training, [&saved_mean, &saved_rstd](Emitter *e) -> NodePtrList { return {saved_mean, saved_rstd}; },
-      [&running_mean, &running_var](Emitter *e) -> NodePtrList { return {running_mean, running_var}; });
+      training,
+      [&saved_mean, &saved_rstd](Emitter *e) -> NodePtrList {
+        return {saved_mean, saved_rstd};
+      },
+      [&running_mean, &running_var](Emitter *e) -> NodePtrList {
+        return {running_mean, running_var};
+      });
     mean = ib->TupleGetItem(cond_out, 0);
     var = ib->TupleGetItem(cond_out, 1);
   }
@@ -4364,6 +4404,20 @@ REG_BPROP_BUILDER("LightningIndexer").FreeUselessValues_IO({i5}, {i1}).SetBody((
           ib->OutZeros(return_value)};
 }));
 
+REG_BPROP_BUILDER("NpuRotaryMul").FreeUselessValues_IO({i4}, {i0}).SetBody(BODYFUNC(ib) {
+  const auto &x = ib->GetInput(i0);
+  const auto &r1 = ib->GetInput(i1);
+  const auto &r2 = ib->GetInput(i2);
+  const auto &rotary_mode = ib->GetInput(i3);
+  const auto &rotate = ib->GetInput(i4);
+  const auto &dout = ib->GetInput(i6);
+  const auto grads = ib->Emit("NpuRotaryMulBackward", {dout, x, r1, r2, rotary_mode});
+  const auto dx = ib->TupleGetItem(grads, i0);
+  const auto dr1 = ib->Cast(ib->TupleGetItem(grads, i1), ib->GetDtype(r1));
+  const auto dr2 = ib->Cast(ib->TupleGetItem(grads, i2), ib->GetDtype(r2));
+  return {dx, dr1, dr2, ib->OutZeros(rotary_mode), ib->OutZeros(rotate)};
+});
+
 REG_BPROP_BUILDER("NpuSwiglu").FreeUselessValues_O().SetBody(BODYFUNC(ib) {
   const auto &input = ib->GetInput(i0);
   const auto &dim = ib->GetInput(i1);
@@ -4418,6 +4472,83 @@ REG_BPROP_BUILDER("NpuMoeTokenUnpermute").FreeUselessValues(FreeTensorsOfNpuMoeT
   return {dpermuted_tokens, ib->OutZeros(sorted_indices), dprobs, ib->OutZeros(padded_mode_val),
           ib->OutZeros(restore_shape)};
 });
+
+
+REG_BPROP_BUILDER("NpuMoeTokenPermute").FreeUselessValues_IO({i2}, {i0}).SetBody(BODYFUNC(ib) {
+  const auto &tokens = ib->GetInput(i0);
+  const auto &indices = ib->GetInput(i1);
+  const auto &num_out_tokens = ib->GetInput(i2);
+  const auto &padded_mode = ib->GetInput(i3);
+  const auto &out = ib->GetInput(i4);
+  const auto &dout = ib->GetInput(i5);
+  const auto sorted_indices = ib->TupleGetItem(out, i1);
+  const auto d_permuted_tokens = ib->TupleGetItem(dout, i0);
+  const auto padded_mode_type = padded_mode->abstract()->BuildType();
+  const auto padded_mode_value = padded_mode_type->isa<TypeNone>() ? ib->Value<bool>(false) : padded_mode;
+  const auto grad_tokens =
+    ib->Emit("NpuMoeTokenPermuteGrad", {tokens, d_permuted_tokens, indices, sorted_indices, padded_mode_value});
+  return {grad_tokens, ib->OutZeros(indices), ib->OutZeros(num_out_tokens), ib->OutZeros(padded_mode_value)};
+});
+
+REG_BPROP_BUILDER("NpuSparseFlashAttention").SetBody((BODYFUNC(ib) {
+  auto query = ib->GetInput(i0);
+  auto key = ib->GetInput(i1);
+  auto value = ib->GetInput(i2);
+  auto sparse_indices = ib->GetInput(i3);
+  auto scale_value = ib->GetInput(i4);
+  auto block_table = ib->GetInput(i5);
+  auto actual_seq_lengths_query = ib->GetInput(i6);
+  auto actual_seq_lengths_kv = ib->GetInput(i7);
+  auto query_rope = ib->GetInput(i8);
+  auto key_rope = ib->GetInput(i9);
+  auto sparse_block_size = ib->GetInput(i10);
+  auto layout_query = ib->GetInput(i11);
+  auto layout_kv = ib->GetInput(i12);
+  auto sparse_mode = ib->GetInput(i13);
+  auto pre_tokens = ib->GetInput(i14);
+  auto next_tokens = ib->GetInput(i15);
+  auto attention_mode = ib->GetInput(i16);
+  auto return_softmax_lse = ib->GetInput(i17);
+  auto sinks = ib->GetInput(i18);
+  auto out = ib->GetInput(i19);
+  auto dout = ib->GetInput(i20);
+
+  auto attention_out = ib->TupleGetItem(out, i0);
+  auto softmax_max = ib->TupleGetItem(out, i1);
+  auto softmax_sum = ib->TupleGetItem(out, i2);
+  auto dy = ib->TupleGetItem(dout, i0);
+
+  auto ret = ib->Emit("NpuSparseFlashAttentionGrad",
+                      {query, key, value, sparse_indices, dy, attention_out, softmax_max, softmax_sum, scale_value,
+                       sparse_block_size, query_rope, key_rope, actual_seq_lengths_query, actual_seq_lengths_kv,
+                       layout_query, sparse_mode, pre_tokens, next_tokens, attention_mode});
+
+  auto d_query = query->need_compute_grad_out() ? ib->TupleGetItem(ret, i0) : ib->OutZeros(query);
+  auto d_key = key->need_compute_grad_out() ? ib->TupleGetItem(ret, i1) : ib->OutZeros(key);
+  auto d_value = value->need_compute_grad_out() ? ib->TupleGetItem(ret, i2) : ib->OutZeros(value);
+  auto d_query_rope = query_rope->need_compute_grad_out() ? ib->TupleGetItem(ret, i3) : ib->OutZeros(query_rope);
+  auto d_key_rope = key_rope->need_compute_grad_out() ? ib->TupleGetItem(ret, i4) : ib->OutZeros(key_rope);
+
+  return {d_query,
+          d_key,
+          d_value,
+          ib->OutZeros(sparse_indices),
+          ib->OutZeros(scale_value),
+          ib->OutZeros(block_table),
+          ib->OutZeros(actual_seq_lengths_query),
+          ib->OutZeros(actual_seq_lengths_kv),
+          d_query_rope,
+          d_key_rope,
+          ib->OutZeros(sparse_block_size),
+          ib->OutZeros(layout_query),
+          ib->OutZeros(layout_kv),
+          ib->OutZeros(sparse_mode),
+          ib->OutZeros(pre_tokens),
+          ib->OutZeros(next_tokens),
+          ib->OutZeros(attention_mode),
+          ib->OutZeros(return_softmax_lse),
+          ib->OutZeros(sinks)};
+}));
 
 REG_BPROP_BUILDERS_END
 }  // namespace mindspore::expander::bprop

@@ -25,10 +25,26 @@ from mindspore.ops.auto_generate.gen_ops_prim import NpuSwigluBackward as _NpuSw
 from mindspore.ops.auto_generate.gen_ops_prim import NpuGatherBackward as _NpuGatherBackward
 from mindspore.ops.auto_generate.gen_ops_prim import NpuMoeTokenUnpermute as _NpuMoeTokenUnpermute
 from mindspore.ops.auto_generate.gen_ops_prim import NpuMoeTokenUnpermuteGrad as _NpuMoeTokenUnpermuteGrad
+from mindspore.ops.auto_generate.gen_ops_prim import NpuRotaryMul as _NpuRotaryMul
+from mindspore.ops.auto_generate.gen_ops_prim import NpuRotaryMulBackward as _NpuRotaryMulBackward
+from mindspore.ops.auto_generate.gen_ops_prim import NpuMoeTokenPermute as _NpuMoeTokenPermute
+from mindspore.ops.auto_generate.gen_ops_prim import NpuMoeTokenPermuteGrad as _NpuMoeTokenPermuteGrad
+from mindspore.ops.auto_generate.gen_ops_prim import (
+    NpuSparseLightningIndexerGradKlLoss as _NpuSparseLightningIndexerGradKlLoss,
+)
+from mindspore.ops.auto_generate.gen_ops_prim import NpuSparseFlashAttention as _NpuSparseFlashAttention
 from mindspore.ops.functional_overload import npu_grouped_matmul as _npu_grouped_matmul
 
-__all__ = ['npu_rms_norm', 'npu_fusion_attention', 'npu_swiglu', 'npu_moe_token_unpermute', 'npu_grouped_matmul']
+__all__ = ['npu_rms_norm', 'npu_fusion_attention', 'npu_swiglu', 'npu_moe_token_unpermute', 'npu_grouped_matmul',
+           'npu_rotary_mul', 'npu_sparse_lightning_indexer_grad_kl_loss',
+           'npu_moe_token_permute', 'npu_sparse_flash_attention']
 
+_npu_rotary_mul = _NpuRotaryMul()
+_npu_rotary_mul_backward = _NpuRotaryMulBackward()
+_npu_sparse_lightning_indexer_grad_kl_loss = _NpuSparseLightningIndexerGradKlLoss()
+_npu_moe_token_permute = _NpuMoeTokenPermute()
+_npu_moe_token_permute_grad = _NpuMoeTokenPermuteGrad()
+_npu_sparse_flash_attention = _NpuSparseFlashAttention()
 _npu_rms_norm = _NpuRmsNorm()
 _npu_fusion_attention = _NpuFusionAttention()
 _npu_swiglu = _NpuSwiglu()
@@ -472,3 +488,428 @@ def _grouped_matmul_signature():
 
 npu_grouped_matmul.__doc__ = _npu_grouped_matmul.__doc__
 npu_grouped_matmul.__signature__ = _grouped_matmul_signature()
+
+
+def npu_rotary_mul(input, r1, r2, rotary_mode='half', rotate=None):
+    r"""
+    Applies rotary position embedding (RoPE) to the input tensor.
+
+    The computation is ``output = input * r1 + rotate(input) * r2``, where `r1` and
+    `r2` are the cosine and sine rotation coefficients. The rotation pattern is
+    selected by `rotary_mode`.
+
+    .. versionadded:: 3.0
+
+    Note:
+        Supports Ascend A2 and Ascend 950 training products in PyNative mode.
+        Ascend 950 additionally supports the ``quarter`` and ``interleave-half``
+        rotary modes. The `rotate` parameter is supported only on Ascend A2/A3 and
+        cannot be used together with backward propagation. Higher-order
+        differentiation is not supported.
+
+    Args:
+        input (Tensor): Input tensor of dtype float16, bfloat16 or float32. The shape
+            must be 3-D or 4-D.
+        r1 (Tensor): Cosine rotation coefficient with the same dtype family as
+            `input`. The shape must be 3-D or 4-D and broadcastable to `input`.
+        r2 (Tensor): Sine rotation coefficient with the same dtype family as `input`.
+            The shape must be 3-D or 4-D and broadcastable to `input`.
+        rotary_mode (str, optional): Rotation mode. Valid values are ``"half"``,
+            ``"interleave"``, and, on Ascend 950, ``"quarter"`` and
+            ``"interleave-half"``. Default: ``"half"``.
+        rotate (Tensor, optional): Optional 2-D equivalent transformation matrix used
+            to apply the positional transformation to `input`. Supported only on
+            Ascend A2/A3. Default: ``None``.
+
+    Returns:
+        Tensor, with the same shape and dtype as `input`.
+
+    Raises:
+        TypeError: If `input`, `r1` or `r2` is not a Tensor or has an unsupported
+            dtype.
+        TypeError: If `rotary_mode` is not a string or `rotate` is not a Tensor or
+            ``None``.
+        ValueError: If `input`, `r1` or `r2` is not 3-D or 4-D.
+        ValueError: If `rotary_mode` is not a supported value for the current
+            product.
+        ValueError: If `rotate` is provided on Ascend 950 or is not 2-D.
+
+    Supported Platforms:
+        ``Ascend``
+
+    Examples:
+        >>> import mindspore as ms
+        >>> import numpy as np
+        >>> from mindspore import Tensor, mint
+        >>> ms.set_context(mode=ms.PYNATIVE_MODE, device_target="Ascend")
+        >>> x = Tensor(np.random.rand(2, 2, 5, 128).astype(np.float32))
+        >>> r1 = Tensor(np.random.rand(1, 2, 1, 128).astype(np.float32))
+        >>> r2 = Tensor(np.random.rand(1, 2, 1, 128).astype(np.float32))
+        >>> y = mint.npu.npu_rotary_mul(x, r1, r2)
+        >>> print(y.shape)
+        (2, 2, 5, 128)
+    """
+    return _npu_rotary_mul(input, r1, r2, rotary_mode, rotate)
+
+
+def npu_rotary_mul_backward(grad, input, r1, r2, rotary_mode='half'):
+    r"""
+    Computes the first-order gradients of :func:`mindspore.mint.npu.npu_rotary_mul`.
+
+    .. versionadded:: 3.0
+
+    Note:
+        Supports Ascend A2 and Ascend 950 training products in PyNative mode.
+        Only first-order differentiation is supported. This interface does not
+        accept the `rotate` parameter and cannot be used for the forward call that
+        passed `rotate`.
+
+    Args:
+        grad (Tensor): Gradient of the forward output, with dtype float16, bfloat16
+            or float32 and shape 3-D or 4-D.
+        input (Tensor): Forward input of dtype float16, bfloat16 or float32 and shape
+            3-D or 4-D.
+        r1 (Tensor): Forward cosine rotation coefficient of dtype float16, bfloat16
+            or float32 and shape 3-D or 4-D.
+        r2 (Tensor): Forward sine rotation coefficient of dtype float16, bfloat16 or
+            float32 and shape 3-D or 4-D.
+        rotary_mode (str, optional): Forward rotation mode. Valid values are
+            ``"half"``, ``"interleave"``, and, on Ascend 950, ``"quarter"`` and
+            ``"interleave-half"``. Default: ``"half"``.
+
+    Returns:
+        tuple (Tensor), a tuple of three tensors ``(dx, dcos, dsin)``.
+
+        - **dx** (Tensor) - Gradient of `input`, with the same shape as `input`
+          and the same dtype as `input`.
+        - **dcos** (Tensor) - Gradient of `r1`, with the same shape as `r1` and
+          the same dtype as `input`.
+        - **dsin** (Tensor) - Gradient of `r2`, with the same shape as `r2` and
+          the same dtype as `input`.
+
+    Raises:
+        TypeError: If any input is not a Tensor or has an unsupported dtype.
+        TypeError: If `rotary_mode` is not a string.
+        ValueError: If any tensor input is not 3-D or 4-D.
+        ValueError: If `rotary_mode` is not a supported value for the current
+            product.
+
+    Supported Platforms:
+        ``Ascend``
+
+    Examples:
+        >>> import mindspore as ms
+        >>> import numpy as np
+        >>> from mindspore import Tensor, mint
+        >>> ms.set_context(mode=ms.PYNATIVE_MODE, device_target="Ascend")
+        >>> grad = Tensor(np.random.rand(2, 2, 5, 128).astype(np.float32))
+        >>> x = Tensor(np.random.rand(2, 2, 5, 128).astype(np.float32))
+        >>> r1 = Tensor(np.random.rand(1, 2, 1, 128).astype(np.float32))
+        >>> r2 = Tensor(np.random.rand(1, 2, 1, 128).astype(np.float32))
+        >>> dx, dcos, dsin = mint.npu.npu_rotary_mul_backward(grad, x, r1, r2)
+        >>> print(dx.shape, dcos.shape, dsin.shape)
+        (2, 2, 5, 128) (1, 2, 1, 128) (1, 2, 1, 128)
+    """
+    return _npu_rotary_mul_backward(grad, input, r1, r2, rotary_mode)
+
+
+def npu_sparse_lightning_indexer_grad_kl_loss(
+        query, key, query_index, key_index, weights, sparse_indices, softmax_max,
+        softmax_sum, scale_value, *, query_rope=None, key_rope=None,
+        actual_seq_qlen=None, actual_seq_klen=None, layout='BSND', sparse_mode=3,
+        pre_tokens=9223372036854775807, next_tokens=9223372036854775807, sinks=None):
+    r"""
+    Computes sparse Lightning Indexer gradients and the fused KL divergence loss.
+
+    For selected keys, indexer scores are the weighted sum of per-head rectified
+    query-index/key-index dot products. The target distribution is obtained from
+    the main attention probabilities using `softmax_max` and `softmax_sum`, summed
+    over attention heads and normalized over the selected context. The operator
+    returns the gradients of the indexer inputs and weights, and the KL loss.
+
+    .. versionadded:: 3.0
+
+    Note:
+        This interface supports PyNative mode on Ascend A2 and Ascend 950 training
+        products. `sinks` is supported only on Ascend 950. It directly computes
+        gradients; differentiation of its outputs is not supported.
+        On Ascend 950 with CANN 9.3.0-beta.1, both rotary inputs must be supplied;
+        omitting them is rejected by the backend even though they default to ``None``.
+        On this backend, `softmax_max` must be float32; lower-precision maxima are rejected.
+        These A5 backend checks are recorded behavior differences, not a claim of full
+        PTA equivalence.
+
+        Scalar conversion uses the framework's double-value helper. If the stored
+        original scale has magnitude at most double epsilon, or differs from its
+        float32 value by at least 1e-6, the float32 value is used.
+
+        In the following shapes, :math:`B` is batch size, :math:`S_1` and :math:`S_2`
+        are query and key lengths, :math:`N_1` and :math:`N_i` are attention and
+        indexer query head counts, and :math:`K` is the sparse selection width.
+        Both key head counts must be 1. The attention head count is 32, 64 or 128;
+        the indexer head count is 8, 16, 32 or 64. Ascend 950 additionally supports
+        the pair :math:`(N_1, N_i)=(48,24)`.
+
+    Args:
+        query (Tensor): Main attention queries, float16 or bfloat16. Shape
+            :math:`(B,S_1,N_1,512)` for ``'BSND'`` or :math:`(T_1,N_1,512)` for ``'TND'``.
+        key (Tensor): Main attention keys with the same dtype as `query`. Shape
+            :math:`(B,S_2,1,512)` or :math:`(T_2,1,512)`.
+        query_index (Tensor): Indexer queries with the same dtype as `query`. Shape
+            :math:`(B,S_1,N_i,128)` or :math:`(T_1,N_i,128)`.
+        key_index (Tensor): Indexer keys with the same dtype as `query`. Shape
+            :math:`(B,S_2,1,128)` or :math:`(T_2,1,128)`.
+        weights (Tensor): Indexer head weights, with the same dtype as `query` or
+            float32. Shape :math:`(B,S_1,N_i)` or :math:`(T_1,N_i)`.
+        sparse_indices (Tensor): Selected key positions, int32. Shape
+            :math:`(B,S_1,1,K)` or :math:`(T_1,1,K)`. Unused positions are padded with -1.
+        softmax_max (Tensor): Main attention softmax maxima, float16, bfloat16 or
+            float32. Shape :math:`(B,1,S_1,N_1)` or :math:`(1,T_1,N_1)`.
+        softmax_sum (Tensor): Main attention softmax sums, float32, with the same
+            shape as `softmax_max`. These statistics must correspond to `query`,
+            `key`, `scale_value`, the selected context and any supplied rotary inputs.
+        scale_value (float): Scale applied to the main attention query/key scores.
+            Python int and bool values are converted to float.
+
+    Keyword Args:
+        query_rope (Tensor, optional): Rotary query components with the same dtype
+            as `query`. Shape :math:`(B,S_1,N_1,64)` or :math:`(T_1,N_1,64)`.
+            Default: ``None``.
+        key_rope (Tensor, optional): Rotary key components with the same dtype as
+            `query`. Shape :math:`(B,S_2,1,64)` or :math:`(T_2,1,64)`. Supply both
+            rotary inputs together. Default: ``None``.
+        actual_seq_qlen (Union[tuple[int], list[int]], optional): Cumulative query
+            sequence lengths. Required for ``'TND'``. Default: ``None``.
+        actual_seq_klen (Union[tuple[int], list[int]], optional): Cumulative key
+            sequence lengths. Required for ``'TND'``. Default: ``None``.
+        layout (str, optional): Input layout, ``'BSND'`` or ``'TND'``.
+            ``None`` selects ``'BSND'``. Default: ``'BSND'``.
+        sparse_mode (int, optional): Sparse attention mode. Only 3 is supported.
+            ``None`` selects 3. Default: ``3``.
+        pre_tokens (int, optional): Number of preceding tokens in the attention
+            window. ``None`` selects the default. Default: ``9223372036854775807``.
+        next_tokens (int, optional): Number of following tokens in the attention
+            window. ``None`` selects the default. Default: ``9223372036854775807``.
+        sinks (Tensor, optional): Contiguous float32 attention sink values of shape
+            :math:`(N_1,)`. Supported only on Ascend 950. Default: ``None``.
+
+    Returns:
+        tuple[Tensor], four tensors in the following order:
+
+        - **d_query_index**: Same shape and dtype as `query_index`.
+        - **d_key_index**: Same shape and dtype as `key_index`.
+        - **d_weights**: Same shape and dtype as `weights`.
+        - **loss**: KL divergence loss, float32, of shape :math:`(1,)`.
+
+    Raises:
+        TypeError: If an input type or tensor dtype is unsupported.
+        ValueError: If the rank of `query`, `key`, or a supplied rotary input is
+            neither 3 nor 4, or `sinks` is not one-dimensional.
+
+    Supported Platforms:
+        ``Ascend``
+
+    Examples:
+        >>> import mindspore as ms
+        >>> import numpy as np
+        >>> from mindspore import Tensor, mint
+        >>> ms.set_context(mode=ms.PYNATIVE_MODE, device_target="Ascend")
+        >>> q = Tensor(np.zeros((1, 1, 32, 512)), ms.float16)
+        >>> k = Tensor(np.zeros((1, 1, 1, 512)), ms.float16)
+        >>> qi = Tensor(np.zeros((1, 1, 8, 128)), ms.float16)
+        >>> ki = Tensor(np.zeros((1, 1, 1, 128)), ms.float16)
+        >>> w = Tensor(np.ones((1, 1, 8)), ms.float32)
+        >>> indices = np.full((1, 1, 1, 1024), -1, np.int32)
+        >>> indices[..., 0] = 0
+        >>> maxima = Tensor(np.zeros((1, 1, 1, 32)), ms.float32)
+        >>> sums = Tensor(np.ones((1, 1, 1, 32)), ms.float32)
+        >>> qr = Tensor(np.zeros((1, 1, 32, 64)), ms.float16)
+        >>> kr = Tensor(np.zeros((1, 1, 1, 64)), ms.float16)
+        >>> outputs = mint.npu.npu_sparse_lightning_indexer_grad_kl_loss(
+        ...     q, k, qi, ki, w, Tensor(indices), maxima, sums, 512 ** -0.5,
+        ...     query_rope=qr, key_rope=kr)
+        >>> print([out.shape for out in outputs])
+        [(1, 1, 8, 128), (1, 1, 1, 128), (1, 1, 8), (1,)]
+    """
+    return _npu_sparse_lightning_indexer_grad_kl_loss(
+        query, key, query_index, key_index, weights, sparse_indices, softmax_max,
+        softmax_sum, scale_value, query_rope, key_rope, actual_seq_qlen,
+        actual_seq_klen, layout, sparse_mode, pre_tokens, next_tokens, sinks)
+
+
+def npu_moe_token_permute(tokens, indices, num_out_tokens=None, padded_mode=False):
+    r"""
+    Permutes the input tokens according to the expert indices and returns the
+    permutation used to restore the original order.
+
+    When `padded_mode` is ``False``, `indices` has shape :math:`(num\_tokens,)` or
+    :math:`(num\_tokens, topk)`. The flattened indices are sorted stably by expert
+    id, and each token is repeated for every selected expert. The returned
+    `sorted_indices` is the inverse permutation: for the :math:`i`-th token slot,
+    ``sorted_indices[i]`` is its position in the permuted tensor.
+
+    .. versionadded:: 3.0
+
+    Note:
+        Supports Ascend A2 and Ascend 950 training products in PyNative mode.
+        The first-order gradient with respect to `tokens` is supported. Higher-order
+        differentiation is not supported. `padded_mode=True` is not supported.
+
+    Args:
+        tokens (Tensor): Input tokens of dtype float16, bfloat16 or float32. Ascend 950
+            also supports int8; other Ascend products reject int8. The shape is
+            :math:`(num\_tokens, hidden\_size)`.
+        indices (Tensor): Expert indices of dtype int32 or int64. The shape is
+            :math:`(num\_tokens,)` or :math:`(num\_tokens, topk)`. When it is 1-D,
+            `topk` is treated as 1.
+        num_out_tokens (int, optional): Number of permuted tokens to keep. ``None`` or
+            ``0`` keeps all :math:`num\_tokens \times topk` tokens, a positive value
+            keeps at most that many tokens, and a negative value keeps
+            :math:`num\_tokens \times topk + num\_out\_tokens` tokens. Default: ``None``.
+        padded_mode (bool, optional): Whether `indices` is padding-mode data. Only
+            ``False`` is supported. Default: ``False``.
+
+    Returns:
+        tuple (Tensor), a tuple of two tensors.
+
+        - **permuted_tokens** (Tensor) - The permuted tokens with the same dtype as
+          `tokens` and shape :math:`(actual\_num\_out\_tokens, hidden\_size)`.
+        - **sorted_indices** (Tensor) - The int32 indices that map each flattened
+          original token slot to its position in the permuted output.
+
+    Raises:
+        TypeError: If `tokens` or `indices` is not a Tensor.
+        TypeError: If `tokens` has an unsupported dtype, or int8 tokens are used on a
+            product other than Ascend 950.
+        TypeError: If `indices` dtype is not int32 or int64.
+        TypeError: If `num_out_tokens` is not an integer or `padded_mode` is not a bool.
+        ValueError: If `tokens` is not 2-D or `indices` is not 1-D or 2-D.
+        ValueError: If `padded_mode` is ``True``.
+        ValueError: If `num_out_tokens` produces a negative output size.
+
+    Supported Platforms:
+        ``Ascend``
+
+    Examples:
+        >>> import mindspore as ms
+        >>> import numpy as np
+        >>> from mindspore import Tensor, mint
+        >>> ms.set_context(mode=ms.PYNATIVE_MODE, device_target="Ascend")
+        >>> tokens = Tensor(np.array([[1, 1], [2, 2], [3, 3], [4, 4]], np.float16))
+        >>> indices = Tensor(np.array([0, 1, 1, 0], np.int32))
+        >>> permuted, sorted_indices = mint.npu.npu_moe_token_permute(tokens, indices)
+        >>> print(permuted.shape, sorted_indices.shape)
+        (4, 2) (4,)
+    """
+    return _npu_moe_token_permute(tokens, indices, num_out_tokens, padded_mode)
+
+
+def npu_moe_token_permute_grad(tokens, grad_permuted_tokens, indices, sorted_indices, padded_mode=False):
+    r"""
+    Computes the first-order gradient of :func:`mindspore.mint.npu.npu_moe_token_permute`
+    with respect to `tokens`.
+
+    The gradient of each permuted slot is scattered back to the token row that produced
+    it. Slots whose permuted position is outside `grad_permuted_tokens` are ignored,
+    which supports the `num_out_tokens` truncation of the forward result.
+
+    .. versionadded:: 3.0
+
+    Note:
+        Supports Ascend A2 and Ascend 950 training products in PyNative mode.
+        Higher-order differentiation is not supported. `padded_mode=True` is not
+        supported.
+
+    Args:
+        tokens (Tensor): Original forward input of dtype float16, bfloat16 or float32
+            and shape :math:`(num\_tokens, hidden\_size)`.
+        grad_permuted_tokens (Tensor): Gradient of the forward permuted tokens with the
+            same dtype as `tokens` and shape
+            :math:`(actual\_num\_out\_tokens, hidden\_size)`.
+        indices (Tensor): Original forward expert indices of dtype int32 or int64 and
+            shape :math:`(num\_tokens,)` or :math:`(num\_tokens, topk)`.
+        sorted_indices (Tensor): The int32 indices returned by the forward call.
+        padded_mode (bool, optional): Whether `indices` is padding-mode data. Only
+            ``False`` is supported. Default: ``False``.
+
+    Returns:
+        Tensor, the gradient with respect to `tokens`, with the same shape and dtype
+        as `tokens`.
+
+    Raises:
+        TypeError: If `tokens`, `grad_permuted_tokens`, `indices` or `sorted_indices`
+            is not a Tensor or has an unsupported dtype.
+        TypeError: If `grad_permuted_tokens` dtype differs from `tokens` dtype.
+        TypeError: If `padded_mode` is not a bool.
+        ValueError: If `tokens` or `grad_permuted_tokens` is not 2-D.
+        ValueError: If `indices` is not 1-D or 2-D, or `sorted_indices` is not 1-D.
+        ValueError: If `padded_mode` is ``True``.
+
+    Supported Platforms:
+        ``Ascend``
+
+    Examples:
+        >>> import mindspore as ms
+        >>> import numpy as np
+        >>> from mindspore import Tensor, mint
+        >>> ms.set_context(mode=ms.PYNATIVE_MODE, device_target="Ascend")
+        >>> tokens = Tensor(np.array([[1, 1], [2, 2], [3, 3], [4, 4]], np.float16))
+        >>> indices = Tensor(np.array([0, 1, 1, 0], np.int32))
+        >>> permuted, sorted_indices = mint.npu.npu_moe_token_permute(tokens, indices)
+        >>> grad = mint.npu.npu_moe_token_permute_grad(tokens, permuted, indices, sorted_indices)
+        >>> print(grad.shape, grad.dtype)
+        (4, 2) Float16
+    """
+    return _npu_moe_token_permute_grad(tokens, grad_permuted_tokens, indices, sorted_indices, padded_mode)
+
+
+def npu_sparse_flash_attention(query, key, value, sparse_indices, scale_value, *, block_table=None,
+                               actual_seq_lengths_query=None, actual_seq_lengths_kv=None, query_rope=None,
+                               key_rope=None, sparse_block_size=1, layout_query="BSND", layout_kv="BSND",
+                               sparse_mode=3, pre_tokens=9223372036854775807, next_tokens=9223372036854775807,
+                               attention_mode=0, return_softmax_lse=False, sinks=None):
+    r"""
+    Computes sparse flash attention on Ascend NPU.
+
+    Note:
+        ``value`` may be ``None`` and ``sinks`` may be provided, matching the upstream
+        ``torch_npu.npu_sparse_flash_attention`` interface. When ``sinks`` is provided the
+        ACLNN V2 path is used.
+
+    Args:
+        query (Tensor): Query tensor.
+        key (Tensor): Key tensor.
+        value (Tensor, optional): Value tensor. Default: ``None``.
+        sparse_indices (Tensor): Sparse block indices.
+        scale_value (float): Scale factor.
+
+    Keyword Args:
+        block_table (Tensor, optional): Paged KV block table. Default: ``None``.
+        actual_seq_lengths_query (Tensor, optional): Query sequence lengths. Default: ``None``.
+        actual_seq_lengths_kv (Tensor, optional): Key/value sequence lengths. Default: ``None``.
+        query_rope (Tensor, optional): Query rope part. Default: ``None``.
+        key_rope (Tensor, optional): Key rope part. Default: ``None``.
+        sparse_block_size (int, optional): Sparse block size. Default: ``1``.
+        layout_query (str, optional): Query layout. Default: ``"BSND"``.
+        layout_kv (str, optional): Key/value layout. Default: ``"BSND"``.
+        sparse_mode (int, optional): Sparse mode. Default: ``3``.
+        pre_tokens (int, optional): Previous token count. Default: ``9223372036854775807``.
+        next_tokens (int, optional): Next token count. Default: ``9223372036854775807``.
+        attention_mode (int, optional): Attention mode. Default: ``0``.
+        return_softmax_lse (bool, optional): Whether to return softmax LSE. Default: ``False``.
+        sinks (Tensor, optional): Attention sink values. Default: ``None``.
+
+    Returns:
+        tuple[Tensor, Tensor, Tensor], attention output, softmax max and softmax sum.
+
+    Supported Platforms:
+        ``Ascend``
+    """
+    if value is None:
+        value = query[0:0].reshape((0,))
+    layout_query = layout_query.upper()
+    layout_kv = layout_kv.upper()
+    return _npu_sparse_flash_attention(query, key, value, sparse_indices, scale_value, block_table,
+                                       actual_seq_lengths_query, actual_seq_lengths_kv, query_rope, key_rope,
+                                       sparse_block_size, layout_query, layout_kv, sparse_mode, pre_tokens,
+                                       next_tokens, attention_mode, return_softmax_lse, sinks)
