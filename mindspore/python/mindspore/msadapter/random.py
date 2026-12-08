@@ -4,7 +4,7 @@ import warnings
 from typing import Generator
 
 import msadapter
-from mindspore import default_generator, set_seed
+from mindspore import default_generator, manual_seed as _manual_seed
 
 def get_rng_state():
     """
@@ -51,9 +51,7 @@ def manual_seed(seed):
             is raised. Negative inputs are remapped to positive values with the formula
             `0xffff_ffff_ffff_ffff + seed`.
     """
-    seed = int(seed)
-    # set_seed(seed)
-    return default_generator.manual_seed(seed)
+    return _manual_seed(int(seed))
 
 
 def seed() -> int:

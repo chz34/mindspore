@@ -142,8 +142,14 @@ from msadapter import overrides
 class Generator(msGenerator):
     """Torch-compatible generator initialized through the Core operator API."""
 
-    # Core versions expose different generator constructors; preserve the adapter's initialization.
     def __init__(self, device='cpu'):  # pylint: disable=super-init-not-called,redefined-outer-name
+        if hasattr(mindspore._c_expression, "_create_generator"):
+            from msadapter._device import _device_target_and_index
+
+            target, index = _device_target_and_index(device)
+            super().__init__(f"{target}:{0 if target == 'CPU' else index}")
+            return
+
         self._seed = msadapter.nn.Parameter(Tensor(0, mindspore.int64), requires_grad=False)
         self._offset = msadapter.nn.Parameter(Tensor(0, mindspore.int64), requires_grad=False)
         try:

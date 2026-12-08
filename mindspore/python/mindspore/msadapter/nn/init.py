@@ -224,7 +224,10 @@ def uniform_(
             # Meta initialization has no storage or RNG work, but remains an inplace operation.
             _unsafe_set_version_counter([tensor], [tensor._version + 1])  # pylint: disable=protected-access
             return tensor
-        tensor.copy_(initializer(Uniform(a, b), tensor.shape, tensor.dtype))
+        if tensor.device.type == "npu":
+            tensor.uniform_(a, b, generator=generator)
+        else:
+            tensor.copy_(initializer(Uniform(a, b), tensor.shape, tensor.dtype))
     return tensor
 
 
@@ -267,7 +270,10 @@ def normal_(
         >>> nn.init.normal_(w)
     """
     with msadapter.no_grad():
-        tensor.copy_(initializer(Normal(std, mean), tensor.shape, tensor.dtype))
+        if tensor.device.type == "npu":
+            tensor.normal_(mean, std, generator=generator)
+        else:
+            tensor.copy_(initializer(Normal(std, mean), tensor.shape, tensor.dtype))
     return tensor
 
 
@@ -464,7 +470,7 @@ def xavier_uniform_(
     std = gain * math.sqrt(2.0 / float(fan_in + fan_out))
     a = math.sqrt(3.0) * std  # Calculate uniform bounds from standard deviation
 
-    return uniform_(tensor, -a, a)
+    return uniform_(tensor, -a, a, generator=generator)
 
 
 def xavier_normal_(
@@ -503,7 +509,7 @@ def xavier_normal_(
     fan_in, fan_out = _calculate_fan_in_and_fan_out(tensor)
     std = gain * math.sqrt(2.0 / float(fan_in + fan_out))
 
-    return normal_(tensor, 0.0, std)
+    return normal_(tensor, 0.0, std, generator=generator)
 
 
 def _calculate_correct_fan(tensor, mode):
@@ -567,7 +573,7 @@ def kaiming_uniform_(
     gain = calculate_gain(nonlinearity, a)
     std = gain / math.sqrt(fan)
     bound = math.sqrt(3.0) * std  # Calculate uniform bounds from standard deviation
-    return uniform_(tensor, -bound, bound)
+    return uniform_(tensor, -bound, bound, generator=generator)
 
 
 def kaiming_normal_(
@@ -619,7 +625,7 @@ def kaiming_normal_(
     fan = _calculate_correct_fan(tensor, mode)
     gain = calculate_gain(nonlinearity, a)
     std = gain / math.sqrt(fan)
-    return normal_(tensor, 0, std)
+    return normal_(tensor, 0, std, generator=generator)
 
 
 def orthogonal_(
