@@ -7,7 +7,7 @@ from msadapter._device import _device_target_and_index
 
 import mindspore
 from mindspore import Tensor, _c_expression
-from mindspore import default_generator, get_rng_state, set_rng_state, manual_seed
+from mindspore import default_generator, manual_seed
 from mindspore.runtime import (
     launch_blocking, dispatch_threads_num, set_cpu_affinity, set_kernel_launch_group,
     set_kernel_launch_capture, Stream, communication_stream, set_cur_stream, current_stream,
@@ -20,6 +20,7 @@ from mindspore.runtime import (
 from mindspore.runtime import StreamCtx as stream
 
 from . import memory, config, tunable, random
+from .random import get_rng_state, set_rng_state
 from .memory import (
     ctypes, CUDAPluggableAllocator, max_memory_reserved, memory_allocated,
     memory_reserved, memory_summary, reset_max_memory_allocated,
@@ -68,9 +69,31 @@ class graph:
         raise NotImplementedError("MSAdapter does not support CUDA graph capture.")
 
 
+class _DeviceDefaultGenerator(mindspore.Generator):
+    """Generator view bound to a concrete MindSpore device's default handle."""
+
+    def __init__(self, device_target: str, device_id: int):  # pylint: disable=super-init-not-called
+        get_default_generator = getattr(mindspore._c_expression, "_get_default_generator", None)
+        if get_default_generator is None:
+            raise RuntimeError(
+                "Current MindSpore core does not expose '_get_default_generator'; "
+                "per-device Ascend RNG state requires the quick_next MindSpore core build."
+            )
+        self._handle = get_default_generator(device_target, device_id)
+
+
 class DefaultGenerators:
+    """Per-device indexable view of Ascend default generators."""
+
     def __getitem__(self, idx):
-        return default_generator
+        if not isinstance(idx, int) or isinstance(idx, bool):
+            raise TypeError("device index must be an integer")
+        if idx < 0:
+            raise ValueError("device index must be non-negative")
+        count = device_count()
+        if idx >= count:
+            raise RuntimeError(f"Invalid NPU device index {idx}, available device count is {count}")
+        return _DeviceDefaultGenerator("Ascend", idx)
 
 default_generators = DefaultGenerators()
 
