@@ -17,6 +17,7 @@ __version__ = "0.8.0"
 
 import os
 import sys
+import builtins as _builtins
 import importlib.abc
 import importlib.machinery
 import importlib.metadata
@@ -115,7 +116,6 @@ channels_last_3d = memory_format.channels_last_3d
 # Canonical package registration and Torch proxy activation must precede these exports.
 # pylint: disable=wrong-import-position,wrong-import-order
 from mindspore.runtime import Stream
-from mindspore.mint import _fused_adamw_
 from mindspore.mint import _foreach_lerp, _foreach_lerp_
 from mindspore.ops.function import nn_func
 from mindspore.ops import auto_generate as gen
@@ -383,6 +383,46 @@ def npu_apply_fused_adamw_v2(param: Tensor,
 def _softmax_backward_data(grad_output, output, dim, input_dtype):
     return grad_output
 
+def _fused_adamw_(
+    params=None,
+    grads=None,
+    exp_avgs=None,
+    exp_avg_sqs=None,
+    max_exp_avg_sqs=None,
+    state_steps=None,
+    *,
+    lr: float,
+    beta1: float,
+    beta2: float,
+    weight_decay: float,
+    eps: float,
+    amsgrad: bool,
+    maximize: bool,
+    grad_scale=None,
+    found_inf=None
+):
+    """Apply fused AdamW to each parameter and its corresponding states."""
+    if _builtins.any(items is None for items in (params, grads, exp_avgs, exp_avg_sqs, state_steps)):
+        raise ValueError(
+            "_fused_adamw_ expects non-None sequences for params, grads, exp_avgs, exp_avg_sqs, and state_steps"
+        )
+    num_params = len(params)
+    if _builtins.any(len(items) != num_params for items in (grads, exp_avgs, exp_avg_sqs, state_steps)):
+        raise ValueError("the size of tensor list should be same.")
+    if amsgrad and (max_exp_avg_sqs is None or len(max_exp_avg_sqs) != num_params):
+        raise ValueError("amsgrad=True requires max_exp_avg_sqs to have the same length as params")
+    if num_params == 0:
+        return
+    max_exp_avg_sq_iter = max_exp_avg_sqs if amsgrad else (None,) * num_params
+    for param, grad, exp_avg, exp_avg_sq, max_exp_avg_sq, state_step in zip(
+        params, grads, exp_avgs, exp_avg_sqs, max_exp_avg_sq_iter, state_steps
+    ):
+        if grad is None:
+            continue
+        npu_apply_fused_adamw_v2(
+            param, grad, exp_avg, exp_avg_sq, max_exp_avg_sq, state_step,
+            lr, beta1, beta2, weight_decay, eps, amsgrad, maximize,
+        )
 
 
 if not hasattr(cuda, 'CUDAGraph'):
