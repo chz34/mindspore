@@ -645,9 +645,14 @@ class AclnnOpCppCodeGenerator:
                 call_args_with_type = op_parser.parse_call_args_with_types()
             inplace_process = _generate_inplace_process_cpp_code(op_proto)
             meta_inplace_process = _generate_meta_inplace_process(op_proto)
+            infer_output = f"InferOutput({', '.join(call_args)});"
+            if self.device == 'meta' and op_proto.op_name == 'inplace_normal':
+                infer_output = 'CheckMetaNormal(input_tensor, std);\noutputs_ = {input_tensor};'
+                meta_inplace_process = ''
             inplace_indices = get_inplace_indices(op_proto)
             inplace_indices_str = ', '.join(str(i) for i in inplace_indices)
             call_impl = self.PYBOOST_CALL_TEMPLATE.replace(aclnn_name=aclnn_name,
+                                                           infer_output=infer_output,
                                                            call_args=call_args,
                                                            call_tensors=call_args_tensor,
                                                            value_tuple_convert=value_tuple_convert,
@@ -1396,6 +1401,15 @@ def _generate_meta_inplace_process(op_proto):
         ])
     for index, result in enumerate(op_proto.op_returns):
         if result.inplace:
+            input_arg = next(arg for arg in op_proto.op_args if arg.arg_name == result.inplace)
+            if is_tensor_list(input_arg):
+                lines.extend([
+                    f'const auto &inplace_inputs = {result.inplace}_tensor_list->value();',
+                    'for (size_t i = 0; i < inplace_inputs.size(); ++i) {',
+                    '  outputs_[i] = inplace_inputs[i]->cast<tensor::TensorPtr>();',
+                    '}',
+                ])
+                continue
             lines.append(f'outputs_[{index}] = {result.inplace}_tensor;')
     return '\n'.join(lines)
 

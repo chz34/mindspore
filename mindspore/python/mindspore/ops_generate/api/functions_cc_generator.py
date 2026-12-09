@@ -242,9 +242,16 @@ class FunctionsGenerator(BaseGenerator):
         if getattr(op_proto.op_dispatch, 'internal_op_ascend') != 'None':
             create_op_str = self.create_internal_op_template.replace(class_name=op_proto.op_class.name)
 
+        get_device_str = f"get_device({', '.join(input_args)})"
+        if op_proto.op_name == 'inplace_copy':
+            # Explicit copies accept different source/destination devices. Keep the
+            # accelerator backend for both H2D and D2H, without a mixed-device error.
+            get_device_str = f"get_device<false>({', '.join(input_args)})"
+
         function_body = self.FUNCTION_BODY_TEMPLATE.replace(op_name=op_proto.op_name,
                                                    class_name=op_proto.op_class.name,
                                                    create_op=create_op_str,
+                                                   get_device=get_device_str,
                                                    input_args=input_args,
                                                    clone_func=clone_func_str,
                                                    input_args_with_type=input_args_with_type,
