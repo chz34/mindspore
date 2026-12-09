@@ -209,6 +209,9 @@ def uniform_(
         >>> nn.init.uniform_(w)
     """
     with msadapter.no_grad():
+        if msadapter.overrides.has_torch_function((tensor,)):
+            return msadapter.overrides.handle_torch_function(
+                uniform_, (tensor,), tensor, a, b, generator=generator)
         for name, value in (("a", a), ("b", b)):
             if not isinstance(value, numbers.Real):
                 raise TypeError(
@@ -219,16 +222,11 @@ def uniform_(
                 "For 'uniform_', the type of 'generator' should be Generator or None, "
                 f"but got {type(generator)}."
             )
-        if tensor.device.type == 'meta':
-            from mindspore._c_expression import _unsafe_set_version_counter  # pylint: disable=import-outside-toplevel
-            # Meta initialization has no storage or RNG work, but remains an inplace operation.
-            _unsafe_set_version_counter([tensor], [tensor._version + 1])  # pylint: disable=protected-access
-            return tensor
-        if tensor.device.type == "npu":
-            tensor.uniform_(a, b, generator=generator)
-        else:
+        if tensor.device.type == 'cpu':
+            # Keep the host fallback on builds without CPU random in-place kernels.
             tensor.copy_(initializer(Uniform(a, b), tensor.shape, tensor.dtype))
-    return tensor
+            return tensor
+        return tensor.uniform_(a, b, generator=generator)
 
 
 def eye_(tensor: Tensor) -> Tensor:
@@ -270,11 +268,13 @@ def normal_(
         >>> nn.init.normal_(w)
     """
     with msadapter.no_grad():
-        if tensor.device.type == "npu":
-            tensor.normal_(mean, std, generator=generator)
-        else:
+        if msadapter.overrides.has_torch_function((tensor,)):
+            return msadapter.overrides.handle_torch_function(
+                normal_, (tensor,), tensor, mean, std, generator=generator)
+        if tensor.device.type == 'cpu':
             tensor.copy_(initializer(Normal(std, mean), tensor.shape, tensor.dtype))
-    return tensor
+            return tensor
+        return tensor.normal_(mean, std, generator=generator)
 
 
 def _no_grad_trunc_normal_(tensor, mean, std, a, b, generator=None):
@@ -355,8 +355,7 @@ def constant_(tensor: Tensor, val: float) -> Tensor:
         >>> nn.init.constant_(w, 0.3)
     """
     with msadapter.no_grad():
-        tensor.copy_(initializer(Constant(val), tensor.shape, tensor.dtype))
-    return tensor
+        return tensor.fill_(val)
 
 
 def ones_(tensor: Tensor) -> Tensor:
@@ -370,8 +369,7 @@ def ones_(tensor: Tensor) -> Tensor:
         >>> nn.init.ones_(w)
     """
     with msadapter.no_grad():
-        tensor.copy_(initializer('ones', tensor.shape, tensor.dtype))
-    return tensor
+        return tensor.fill_(1)
 
 
 def zeros_(tensor: Tensor) -> Tensor:
@@ -385,8 +383,7 @@ def zeros_(tensor: Tensor) -> Tensor:
         >>> nn.init.zeros_(w)
     """
     with msadapter.no_grad():
-        tensor.copy_(initializer('zeros', tensor.shape, tensor.dtype))
-    return tensor
+        return tensor.fill_(0)
 
 
 def dirac_(tensor, groups=1):
