@@ -587,14 +587,9 @@ def test_meta_random_mutation_rejects_invalid_generator(name):
     msa.float16, msa.float32, msa.float64, msa.bfloat16, msa.complex64, msa.complex128,
 ])
 def test_meta_random_mutation_preserves_dtype(name, dtype):
-    """Meta mutations retain the input dtype and enforce uniform_'s native dtype checks."""
+    """Torch's metadata-only random methods support real and complex tensors."""
     value = msa.empty((2, 3), device="meta", dtype=dtype)
     version = value._version
-    if name == "uniform_" and dtype in (msa.complex64, msa.complex128):
-        with pytest.raises(TypeError), msa.no_grad():
-            value.uniform_()
-            _pynative_executor.sync()
-        return
     with msa.no_grad():
         assert getattr(value, name)() is value
     _pynative_executor.sync()

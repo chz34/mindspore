@@ -251,10 +251,6 @@ def uniform_(*args, generator=None, **kwargs):
     """
     if generator is not None and not isinstance(generator, mindspore.Generator):
         raise TypeError("For 'uniform_', 'generator' must be a mindspore.Generator or None.")
-    input_tensor = args[0] if args else kwargs.get("input")
-    if isinstance(input_tensor, Tensor) and input_tensor.is_meta:
-        # Meta inference needs no RNG handle and must not advance the supplied generator.
-        generator = None
     return _uniform__instance(*args, generator=generator, **kwargs)
 
 

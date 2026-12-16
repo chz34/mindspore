@@ -28,7 +28,7 @@ class TestMetaUniformRouting(unittest.TestCase):
         """
         Feature: Meta uniform RNG isolation.
         Description: Route a meta input with default and explicit generators while mocking the primitive.
-        Expectation: The primitive receives the input, and no generator state is advanced.
+        Expectation: The binding receives the original input and generator without a Python RNG step.
         """
         source = ms.Tensor(shape=(2, 3), dtype=ms.float32, device="meta")
         for generator in (None, ms.Generator()):
@@ -40,7 +40,7 @@ class TestMetaUniformRouting(unittest.TestCase):
                 primitive.assert_called_once()
                 self.assertIs(primitive.call_args.args[0], source)
                 self.assertEqual(primitive.call_args.args[1:3], (1, 16))
-                self.assertIsNone(primitive.call_args.kwargs["generator"])
+                self.assertIs(primitive.call_args.kwargs["generator"], generator)
 
     def test_meta_uniform_rejects_invalid_generator(self):
         """

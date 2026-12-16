@@ -646,9 +646,10 @@ class AclnnOpCppCodeGenerator:
             inplace_process = _generate_inplace_process_cpp_code(op_proto)
             meta_inplace_process = _generate_meta_inplace_process(op_proto)
             infer_output = f"InferOutput({', '.join(call_args)});"
-            if self.device == 'meta' and op_proto.op_name == 'inplace_normal':
-                infer_output = 'CheckMetaNormal(input_tensor, std);\noutputs_ = {input_tensor};'
-                meta_inplace_process = ''
+            if self.device == 'meta' and op_proto.op_name in ('inplace_uniform', 'inplace_normal'):
+                # Meta random kernels are no-ops that preserve the input's version/autograd metadata.
+                check_args = 'CheckMetaNormal(input_tensor, std);\n' if op_proto.op_name == 'inplace_normal' else ''
+                infer_output = check_args + 'outputs_ = {input_tensor};'
             inplace_indices = get_inplace_indices(op_proto)
             inplace_indices_str = ', '.join(str(i) for i in inplace_indices)
             call_impl = self.PYBOOST_CALL_TEMPLATE.replace(aclnn_name=aclnn_name,
@@ -1390,6 +1391,9 @@ def _generate_cpp_func_return(op_proto):
 
 def _generate_meta_inplace_process(op_proto):
     """Reuse inplace targets on the metadata-only path, including mixed-device arithmetic."""
+    # Generator-backed kernels already select their outputs during meta inference.
+    if any(arg.arg_dtype == 'generator' for arg in op_proto.op_args):
+        return ''
     lines = []
     if op_proto.op_name == 'inplace_copy':
         # Copying out of meta requires data, unlike arithmetic dispatched for metadata inference.
