@@ -62,13 +62,13 @@ class TestGather(TestCase):
         Description: Exercise the configured operator shapes, dtypes and arguments.
         Expectation: Calls complete and the output shapes and values satisfy the assertions.
         """
-        x = torch.randn(3, 4)
+        x = torch.randn(3, 4, device="npu")
         dim = 0
         index = torch.tensor([[0, 0], [1, 1]], device="npu")
         y = torch.gather(x, dim, index)
         print(y)
 
-        x = torch.randn(3, 4)
+        x = torch.randn(3, 4, device="npu")
         dim = 1
         index = torch.tensor([[0, 0], [1, 1]], device="npu")
         y = torch.gather(x, dim, index)
